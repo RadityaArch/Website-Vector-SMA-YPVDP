@@ -1,11 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Settings2 } from 'lucide-react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import type { SiteContent } from './types.ts';
+import { auth, googleProvider, testConnection } from './lib/firebase.ts';
 import {
   fetchAuthSession,
   fetchSiteContent,
+  fetchSiteContentFromApi,
   logoutEditor,
+  syncCachedSiteContent,
 } from './utils/api.ts';
+import {
+  ADMIN_EMAILS,
+  ensureFirestoreSeeded,
+  isAdminEmail,
+  subscribeSiteContent,
+} from './utils/firestoreContent.ts';
 import { Navbar, type RoutePath } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { PinAuthModal } from './components/PinAuthModal.tsx';
@@ -13,6 +28,7 @@ import { EditorWorkspace, type EditorTab } from './components/EditorWorkspace.ts
 import { HomePage } from './pages/HomePage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
 import { ProjectDetailPage } from './pages/ProjectDetailPage.tsx';
+import { IdeasBoardPage } from './pages/IdeasBoardPage.tsx';
 import { DocumentationPage } from './pages/DocumentationPage.tsx';
 import { AboutPage } from './pages/AboutPage.tsx';
 
@@ -24,6 +40,7 @@ function parseRoute(pathname: string): RoutePath {
     const slug = decodeURIComponent(clean.slice('/projects/'.length));
     return { page: 'project-detail', slug };
   }
+  if (clean === '/ideas') return { page: 'ideas' };
   if (clean === '/documentation') return { page: 'documentation' };
   if (clean === '/about') return { page: 'about' };
   return { page: 'home' };
@@ -42,16 +59,32 @@ export default function App() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorTab, setEditorTab] = useState<EditorTab>('landing');
 
-  const loadInitialData = useCallback(async () => {
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+
+  const isGoogleAdmin = Boolean(
+    firebaseUser?.emailVerified && isAdminEmail(firebaseUser?.email)
+  );
+
+  useEffect(() => {
+    void testConnection();
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      setAuthReady(true);
+    });
+    fetchAuthSession()
+      .then((sessionData) => setIsEditor(sessionData.authenticated))
+      .catch(() => setIsEditor(false));
+    return () => unsubAuth();
+  }, []);
+
+  const loadFallbackFetch = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     try {
-      const [siteData, sessionData] = await Promise.all([
-        fetchSiteContent(),
-        fetchAuthSession().catch(() => ({ authenticated: false })),
-      ]);
+      const siteData = await fetchSiteContent();
+      syncCachedSiteContent(siteData);
       setContent(siteData);
-      setIsEditor(sessionData.authenticated);
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Gagal memuat konten situs web.'
@@ -62,8 +95,38 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadInitialData();
-  }, [loadInitialData]);
+    if (!authReady) return;
+    let cancelled = false;
+    setLoading(true);
+    setLoadError('');
+    const unsub = subscribeSiteContent(
+      (nextContent) => {
+        if (cancelled) return;
+        syncCachedSiteContent(nextContent);
+        setContent(nextContent);
+        setLoading(false);
+      },
+      (err) => {
+        void fetchSiteContentFromApi()
+          .then((fallbackContent) => {
+            if (cancelled) return;
+            syncCachedSiteContent(fallbackContent);
+            setContent(fallbackContent);
+            setLoadError('');
+            setLoading(false);
+          })
+          .catch(() => {
+            if (cancelled) return;
+            setLoadError(err.message);
+            setLoading(false);
+          });
+      }
+    );
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [authReady]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -135,6 +198,35 @@ export default function App() {
     setEditorOpen(false);
   };
 
+  const handleConnectGoogleAdmin = async () => {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      if (!cred.user.emailVerified || !isAdminEmail(cred.user.email)) {
+        await signOut(auth).catch(() => undefined);
+        throw new Error(
+          `Akun ${cred.user.email || 'ini'} tidak terdaftar sebagai administrator (${ADMIN_EMAILS.join(' atau ')}).`
+        );
+      }
+      await ensureFirestoreSeeded(content || undefined);
+    } catch (err) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        throw new Error(
+          `Domain "${host}" belum diizinkan untuk login Google Firebase. Tambahkan "${host}" ke Firebase Console -> Authentication -> Settings -> Authorized domains.`
+        );
+      }
+      throw err;
+    }
+  };
+
+  const handleDisconnectGoogleAdmin = async () => {
+    await signOut(auth);
+  };
+
   const activeProject =
     route.page === 'project-detail' && content
       ? content.projects.find(
@@ -150,8 +242,10 @@ export default function App() {
         <div className="bg-[#0a1d37] text-white border-b border-[#1e3a8a]">
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="font-semibold text-[#93c5fd]">
-              Mode Editor Aktif — Anda dapat mengubah beranda, proyek,
-              dokumentasi, dan halaman tentang.
+              Mode Editor Aktif —{' '}
+              {isGoogleAdmin
+                ? `Terhubung ke Firebase Firestore (${firebaseUser?.email})`
+                : 'Hubungkan akun Google Admin di Panel Editor untuk menyimpan permanen ke cloud'}
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -177,7 +271,7 @@ export default function App() {
       <main className="flex-1">
         {loading && (
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 text-center space-y-3">
-            <div className="w-8 h-8 mx-auto rounded-full border-2 border-[#1d4ed8] border-t-transparent animate-spin" />
+            <div className="w-8 h-8 mx-auto rounded-[2px] border-2 border-[#1d4ed8] border-t-transparent animate-spin" />
             <p className="text-sm font-medium text-[#456084]">
               Memuat pusat digital VECTOR...
             </p>
@@ -192,7 +286,7 @@ export default function App() {
             <p className="text-sm text-[#456084]">{loadError}</p>
             <button
               type="button"
-              onClick={() => void loadInitialData()}
+              onClick={() => void loadFallbackFetch()}
               className="px-4 py-2.5 rounded-[3px] text-xs font-semibold text-white btn-tactile"
             >
               Coba Lagi
@@ -225,6 +319,9 @@ export default function App() {
                 onNavigate={navigate}
                 onOpenEditor={handleOpenEditorTab}
               />
+            )}
+            {route.page === 'ideas' && (
+              <IdeasBoardPage isGoogleAdmin={isGoogleAdmin} />
             )}
             {route.page === 'documentation' && (
               <DocumentationPage
@@ -279,8 +376,15 @@ export default function App() {
           open={editorOpen}
           initialTab={editorTab}
           content={content}
+          firebaseUser={firebaseUser}
+          isGoogleAdmin={isGoogleAdmin}
+          onConnectGoogleAdmin={handleConnectGoogleAdmin}
+          onDisconnectGoogleAdmin={handleDisconnectGoogleAdmin}
           onClose={() => setEditorOpen(false)}
-          onContentUpdated={(next) => setContent(next)}
+          onContentUpdated={(next) => {
+            syncCachedSiteContent(next);
+            setContent(next);
+          }}
           onLogout={handleLogout}
         />
       )}

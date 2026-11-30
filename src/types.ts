@@ -144,3 +144,14 @@ export interface SiteContent {
   documentation: DocumentationItem[];
   about: AboutConfig;
 }
+
+export interface IdeaItem {
+  id: string;
+  authorName: string;
+  description: string;
+  upvotes: number;
+  downvotes: number;
+  netScore: number;
+  createdAtMs: number;
+}
+

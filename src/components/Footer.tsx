@@ -55,6 +55,18 @@ export function Footer({
               </li>
               <li>
                 <a
+                  href="/ideas"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('/ideas');
+                  }}
+                  className="font-semibold text-[#1d4ed8] hover:underline"
+                >
+                  Board of Ideas
+                </a>
+              </li>
+              <li>
+                <a
                   href="/documentation"
                   onClick={(e) => {
                     e.preventDefault();

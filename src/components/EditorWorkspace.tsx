@@ -1,14 +1,19 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Check,
+  Cloud,
+  Download,
+  FileUp,
   ImagePlus,
   LogOut,
   Plus,
   Save,
+  ShieldCheck,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import type {
   DocumentationCategory,
   DocumentationItem,
@@ -23,11 +28,14 @@ import {
   createProject,
   deleteDocumentation,
   deleteProject,
+  fetchServerHealth,
+  importBackupSiteContent,
   saveLandingConfig,
   updateDocumentation,
   updateProject,
   uploadImageFile,
 } from '../utils/api.ts';
+import { ADMIN_EMAILS } from '../utils/firestoreContent.ts';
 import { formatDocCategory, formatProjectCategory } from '../utils/labels.ts';
 import { AboutEditorTab } from './AboutEditorTab.tsx';
 import { SmartImage } from './SmartImage.tsx';
@@ -38,6 +46,10 @@ interface EditorWorkspaceProps {
   open: boolean;
   initialTab?: EditorTab;
   content: SiteContent;
+  firebaseUser?: User | null;
+  isGoogleAdmin?: boolean;
+  onConnectGoogleAdmin?: () => Promise<void>;
+  onDisconnectGoogleAdmin?: () => Promise<void>;
   onClose: () => void;
   onContentUpdated: (next: SiteContent) => void;
   onLogout: () => void;
@@ -102,6 +114,10 @@ export function EditorWorkspace({
   open,
   initialTab = 'landing',
   content,
+  firebaseUser,
+  isGoogleAdmin = false,
+  onConnectGoogleAdmin,
+  onDisconnectGoogleAdmin,
   onClose,
   onContentUpdated,
   onLogout,
@@ -110,6 +126,7 @@ export function EditorWorkspace({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [readOnlyStorage, setReadOnlyStorage] = useState(false);
 
   const [landingDraft, setLandingDraft] = useState<LandingConfig>(() =>
     structuredClone(content.landing)
@@ -135,6 +152,13 @@ export function EditorWorkspace({
       setActiveTab(initialTab);
     }
   }, [initialTab]);
+
+  useEffect(() => {
+    if (!open) return;
+    fetchServerHealth()
+      .then((health) => setReadOnlyStorage(Boolean(health.readOnlyStorage)))
+      .catch(() => undefined);
+  }, [open]);
 
   useEffect(() => {
     setLandingDraft(structuredClone(content.landing));
@@ -168,6 +192,71 @@ export function EditorWorkspace({
     setErrorMsg(err instanceof Error ? err.message : 'Operasi gagal dijalankan.');
   };
 
+  const handleConnectGoogle = async () => {
+    if (!onConnectGoogleAdmin) return;
+    setBusy(true);
+    setErrorMsg('');
+    try {
+      await onConnectGoogleAdmin();
+      notify(
+        'Akun Google Admin terhubung. Seluruh pengeditan sekarang tersinkronisasi permanen ke Firebase Firestore.'
+      );
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDisconnectGoogle = async () => {
+    if (!onDisconnectGoogleAdmin) return;
+    setBusy(true);
+    setErrorMsg('');
+    try {
+      await onDisconnectGoogleAdmin();
+      notify('Sesi Google Admin diputus.');
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExportBackup = () => {
+    const payload = JSON.stringify(content, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `vector-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    notify('Berkas cadangan JSON berhasil diunduh.');
+  };
+
+  const handleImportBackup = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    setErrorMsg('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as SiteContent;
+      const saved = await importBackupSiteContent(parsed);
+      onContentUpdated(saved);
+      notify(
+        'Cadangan JSON berhasil dipulihkan dan disimpan permanen ke Firebase Firestore.'
+      );
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+      e.target.value = '';
+    }
+  };
+
   const handleImageUpload = async (
     e: ChangeEvent<HTMLInputElement>,
     onUrl: (url: string) => void
@@ -180,7 +269,7 @@ export function EditorWorkspace({
       const url = await uploadImageFile(file);
       onUrl(url);
       notify(
-        'Gambar diunggah permanen ke folder publik. Klik tombol Simpan di bawah untuk menerapkannya.'
+        'Gambar berhasil diunggah ke Firebase Firestore. Klik tombol Simpan di bawah untuk menerapkannya.'
       );
     } catch (err) {
       fail(err);
@@ -196,7 +285,7 @@ export function EditorWorkspace({
     try {
       const res = await saveLandingConfig(landingDraft);
       onContentUpdated(res.content);
-      notify('Seluruh teks dan gambar Beranda berhasil disimpan secara permanen ke kode.');
+      notify('Seluruh teks dan gambar Beranda berhasil disimpan secara permanen ke Firebase Firestore.');
     } catch (err) {
       fail(err);
     } finally {
@@ -451,7 +540,88 @@ export function EditorWorkspace({
           ))}
         </nav>
 
+        {/* Bilah Sinkronisasi Firebase Firestore & Cadangan JSON */}
+        <div className="shrink-0 bg-[#f8fbff] border-b border-[#d4e1f3] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            {isGoogleAdmin ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#065f46]">
+                  <ShieldCheck className="w-4 h-4 text-[#059669]" aria-hidden="true" />
+                  <span>
+                    Firebase Firestore Aktif ({firebaseUser?.email})
+                  </span>
+                </span>
+                {onDisconnectGoogleAdmin && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleDisconnectGoogle}
+                    className="px-2.5 py-1 rounded-[2px] border border-[#bfd1ea] bg-white text-[11px] font-semibold text-[#334e73] hover:text-[#0a1d37]"
+                  >
+                    Putuskan Google
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#1e3a8a]">
+                  <Cloud className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
+                  <span>
+                    Hubungkan Google Admin ({ADMIN_EMAILS.join(' / ')}) untuk menyimpan ke Firebase Firestore
+                  </span>
+                </span>
+                {onConnectGoogleAdmin && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleConnectGoogle}
+                    className="px-3 py-1.5 rounded-[2px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+                  >
+                    Hubungkan Google Admin
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border border-[#bfd1ea] bg-white text-[11px] font-semibold text-[#0a1d37] hover:bg-[#eff6ff]"
+            >
+              <Download className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+              Ekspor (.json)
+            </button>
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border border-[#bfd1ea] bg-white text-[11px] font-semibold text-[#0a1d37] hover:bg-[#eff6ff] cursor-pointer">
+              <FileUp className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+              <span>Impor (.json)</span>
+              <input
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={handleImportBackup}
+              />
+            </label>
+          </div>
+        </div>
+
         <div className="p-5 space-y-5 flex-1 overflow-y-auto">
+          {readOnlyStorage && !isGoogleAdmin && (
+            <div
+              role="note"
+              className="text-xs text-[#1e3a8a] bg-[#eff6ff] border-l-4 border-l-[#1d4ed8] border border-[#bfdbfe] rounded-[2px] px-4 py-3 leading-relaxed"
+            >
+              <strong className="font-semibold">
+                Mode Serverless Vercel (Sistem Berkas Baca-Saja):
+              </strong>{' '}
+              Penyimpanan file JSON lokal di server bersifat read-only. Untuk
+              menyimpan perubahan teks, proyek, dokumentasi, dan gambar secara
+              permanen, klik <strong>Hubungkan Google Admin</strong> di atas
+              agar data tersimpan ke database <strong>Firebase Firestore</strong>
+              , atau unduh salinan lewat tombol <strong>Ekspor (.json)</strong>.
+            </div>
+          )}
           {statusMsg && (
             <div
               role="status"
@@ -1169,7 +1339,7 @@ export function EditorWorkspace({
               {/* Bilah Simpan Tetap Beranda */}
               <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white border-t border-[#d4e1f3] flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs text-[#456084]">
-                  Semua teks dan gambar Beranda ditulis permanen ke kode situs.
+                  Semua teks dan gambar Beranda ditulis permanen ke Firebase Firestore.
                 </span>
                 <button
                   type="submit"

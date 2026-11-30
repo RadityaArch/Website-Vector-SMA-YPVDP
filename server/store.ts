@@ -10,22 +10,43 @@ import type {
 } from '../src/types.ts';
 import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from '../src/utils/content.ts';
 
-const SRC_DATA_DIR = path.resolve(process.cwd(), 'src', 'data');
-const SRC_CONTENT_FILE = path.join(SRC_DATA_DIR, 'site-content.json');
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const CONTENT_FILE = path.join(DATA_DIR, 'site-content.json');
-const UPLOADS_DIR = path.resolve(process.cwd(), 'public', 'uploads');
-const DIST_UPLOADS_DIR = path.resolve(process.cwd(), 'dist', 'uploads');
+const DATA_DIR = path.join(process.cwd(), 'data');
+const CONTENT_FILE = path.join(process.cwd(), 'data', 'site-content.json');
+const SRC_DATA_DIR = path.join(process.cwd(), 'src', 'data');
+const SRC_CONTENT_FILE = path.join(process.cwd(), 'src', 'data', 'site-content.json');
+const UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads');
+const DIST_UPLOADS_DIR = path.join(process.cwd(), 'dist', 'uploads');
 
-function ensureDirectories(): void {
-  fs.mkdirSync(SRC_DATA_DIR, { recursive: true });
+export class ReadOnlyStorageError extends Error {
+  readonly code = 'READ_ONLY_FILESYSTEM';
+  readonly statusCode = 503;
+
+  constructor(
+    message = 'Penyimpanan berkas lokal bersifat baca-saja (read-only) di lingkungan serverless Vercel. Hubungkan Firebase Firestore (Google Admin) atau gunakan database eksternal agar perubahan tersimpan permanen.'
+  ) {
+    super(message);
+    this.name = 'ReadOnlyStorageError';
+  }
+}
+
+export function isReadOnlyEnvironment(): boolean {
+  return process.env.VERCEL === '1' || process.env.VERCEL === 'true';
+}
+
+function isReadOnlyFsError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = (error as { code?: string }).code;
+  return code === 'EROFS' || code === 'EACCES' || code === 'EPERM';
+}
+
+function ensureWritableDirectories(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(SRC_DATA_DIR, { recursive: true });
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
 export function readSiteContent(): SiteContent {
-  ensureDirectories();
-  const candidates = [SRC_CONTENT_FILE, CONTENT_FILE];
+  const candidates = [CONTENT_FILE, SRC_CONTENT_FILE];
   let bestContent: SiteContent | null = null;
   let newestMtime = -1;
 
@@ -46,24 +67,47 @@ export function readSiteContent(): SiteContent {
 
   if (!bestContent) {
     const initial = structuredClone(DEFAULT_SITE_CONTENT);
-    writeSiteContent(initial);
+    if (!isReadOnlyEnvironment()) {
+      try {
+        writeSiteContent(initial);
+      } catch {
+        // Ignore write failures on read-only environments
+      }
+    }
     return initial;
   }
 
-  // Keep both source-tree and runtime JSON files synchronized
-  if (!fs.existsSync(SRC_CONTENT_FILE) || !fs.existsSync(CONTENT_FILE)) {
-    writeSiteContent(bestContent);
+  // Keep both source-tree and runtime JSON files synchronized when writable
+  if (
+    !isReadOnlyEnvironment() &&
+    (!fs.existsSync(SRC_CONTENT_FILE) || !fs.existsSync(CONTENT_FILE))
+  ) {
+    try {
+      writeSiteContent(bestContent);
+    } catch {
+      // Ignore write failures on read-only environments
+    }
   }
   return bestContent;
 }
 
 export function writeSiteContent(content: SiteContent): SiteContent {
-  ensureDirectories();
+  if (isReadOnlyEnvironment()) {
+    throw new ReadOnlyStorageError();
+  }
   const normalized = normalizeSiteContent(content);
   const serialized = JSON.stringify(normalized, null, 2);
-  fs.writeFileSync(SRC_CONTENT_FILE, serialized, 'utf8');
-  fs.writeFileSync(CONTENT_FILE, serialized, 'utf8');
-  return normalized;
+  try {
+    ensureWritableDirectories();
+    fs.writeFileSync(CONTENT_FILE, serialized, 'utf8');
+    fs.writeFileSync(SRC_CONTENT_FILE, serialized, 'utf8');
+    return normalized;
+  } catch (error) {
+    if (isReadOnlyFsError(error)) {
+      throw new ReadOnlyStorageError();
+    }
+    throw error;
+  }
 }
 
 export function updateLandingConfig(landing: LandingConfig): SiteContent {
@@ -128,7 +172,6 @@ const MIME_TO_EXT: Record<string, string> = {
 };
 
 export function saveUploadedImage(dataUrl: string, originalName = 'upload'): string {
-  ensureDirectories();
   const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(
     dataUrl.trim()
   );
@@ -144,6 +187,12 @@ export function saveUploadedImage(dataUrl: string, originalName = 'upload'): str
   if (buffer.length === 0 || buffer.length > 5 * 1024 * 1024) {
     throw new Error('Ukuran gambar harus di bawah 5 MB.');
   }
+  if (isReadOnlyEnvironment()) {
+    throw new ReadOnlyStorageError(
+      'Unggah berkas lokal tidak tersedia di sistem berkas baca-saja Vercel. Hubungkan Firebase Firestore (Google Admin) agar gambar tersimpan di cloud.'
+    );
+  }
+
   const safeBase =
     originalName
       .toLowerCase()
@@ -152,11 +201,22 @@ export function saveUploadedImage(dataUrl: string, originalName = 'upload'): str
       .slice(0, 32) || 'asset';
   const filename = `${safeBase}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
   const fullPath = path.join(UPLOADS_DIR, filename);
-  fs.writeFileSync(fullPath, buffer);
 
-  if (fs.existsSync(path.resolve(process.cwd(), 'dist'))) {
-    fs.mkdirSync(DIST_UPLOADS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(DIST_UPLOADS_DIR, filename), buffer);
+  try {
+    ensureWritableDirectories();
+    fs.writeFileSync(fullPath, buffer);
+
+    if (fs.existsSync(path.join(process.cwd(), 'dist'))) {
+      fs.mkdirSync(DIST_UPLOADS_DIR, { recursive: true });
+      fs.writeFileSync(path.join(DIST_UPLOADS_DIR, filename), buffer);
+    }
+    return `/uploads/${filename}`;
+  } catch (error) {
+    if (isReadOnlyFsError(error)) {
+      throw new ReadOnlyStorageError(
+        'Unggah berkas lokal tidak tersedia di sistem berkas baca-saja Vercel. Hubungkan Firebase Firestore (Google Admin) agar gambar tersimpan di cloud.'
+      );
+    }
+    throw error;
   }
-  return `/uploads/${filename}`;
 }

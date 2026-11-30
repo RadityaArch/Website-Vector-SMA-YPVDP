@@ -5,9 +5,26 @@ import type {
   ProjectItem,
   SiteContent,
 } from '../types.ts';
+import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './content.ts';
+import {
+  deleteDocumentationFromFirestore,
+  deleteProjectFromFirestore,
+  fetchSiteContentFromFirestore,
+  importSiteContentToFirestore,
+  saveAboutToFirestore,
+  saveLandingToFirestore,
+  uploadImageToFirestore,
+  upsertDocumentationToFirestore,
+  upsertProjectToFirestore,
+} from './firestoreContent.ts';
 
 const TOKEN_STORAGE_KEY = 'vector_editor_token';
 let memoryToken: string | null = null;
+let cachedLatestContent: SiteContent = normalizeSiteContent(DEFAULT_SITE_CONTENT);
+
+export function syncCachedSiteContent(next: SiteContent): void {
+  cachedLatestContent = normalizeSiteContent(next);
+}
 
 function getStoredToken(): string | null {
   if (memoryToken) return memoryToken;
@@ -75,17 +92,48 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     if (response.status === 401 && url !== '/api/auth/login') {
       setStoredToken(null);
     }
-    throw new Error(
-      typeof data?.error === 'string'
-        ? data.error
-        : `Request failed (${response.status})`
-    );
+    if (typeof data?.error === 'string' && data.error.trim()) {
+      throw new Error(data.error);
+    }
+    if (response.status === 404 && url.startsWith('/api/')) {
+      throw new Error(
+        'Endpoint API (/api) tidak ditemukan (404). Pastikan fungsi serverless Vercel atau server Express aktif.'
+      );
+    }
+    throw new Error(`Request failed (${response.status})`);
   }
   return data as T;
 }
 
+export interface ServerHealthInfo {
+  ok: boolean;
+  runtime?: string;
+  readOnlyStorage?: boolean;
+}
+
+export async function fetchServerHealth(): Promise<ServerHealthInfo> {
+  return requestJson<ServerHealthInfo>('/api/health');
+}
+
+export async function fetchSiteContentFromApi(): Promise<SiteContent> {
+  const raw = await requestJson<Partial<SiteContent>>('/api/content');
+  const normalized = normalizeSiteContent(raw);
+  cachedLatestContent = normalized;
+  return normalized;
+}
+
 export async function fetchSiteContent(): Promise<SiteContent> {
-  return requestJson<SiteContent>('/api/content');
+  try {
+    const { content } = await fetchSiteContentFromFirestore();
+    cachedLatestContent = content;
+    return content;
+  } catch (firestoreError) {
+    try {
+      return await fetchSiteContentFromApi();
+    } catch {
+      throw firestoreError;
+    }
+  }
 }
 
 export async function fetchAuthSession(): Promise<{ authenticated: boolean }> {
@@ -118,109 +166,78 @@ export async function logoutEditor(): Promise<{ authenticated: boolean }> {
 export async function saveLandingConfig(
   landing: LandingConfig
 ): Promise<{ content: SiteContent }> {
-  return requestJson<{ content: SiteContent }>('/api/content/landing', {
-    method: 'PUT',
-    body: JSON.stringify(landing),
-  });
+  const content = await saveLandingToFirestore(landing, cachedLatestContent);
+  cachedLatestContent = content;
+  return { content };
 }
 
 export async function saveAboutConfig(
   about: AboutConfig
 ): Promise<{ content: SiteContent }> {
-  return requestJson<{ content: SiteContent }>('/api/content/about', {
-    method: 'PUT',
-    body: JSON.stringify(about),
-  });
+  const content = await saveAboutToFirestore(about, cachedLatestContent);
+  cachedLatestContent = content;
+  return { content };
 }
 
 export async function createProject(
   project: Omit<ProjectItem, 'id' | 'slug'> & { id?: string; slug?: string }
 ): Promise<{ content: SiteContent; project: ProjectItem }> {
-  return requestJson<{ content: SiteContent; project: ProjectItem }>(
-    '/api/projects',
-    {
-      method: 'POST',
-      body: JSON.stringify(project),
-    }
-  );
+  const res = await upsertProjectToFirestore(project, cachedLatestContent);
+  cachedLatestContent = res.content;
+  return res;
 }
 
 export async function updateProject(
   project: ProjectItem
 ): Promise<{ content: SiteContent; project: ProjectItem }> {
-  return requestJson<{ content: SiteContent; project: ProjectItem }>(
-    `/api/projects/${encodeURIComponent(project.id)}`,
-    {
-      method: 'PUT',
-      body: JSON.stringify(project),
-    }
-  );
+  const res = await upsertProjectToFirestore(project, cachedLatestContent);
+  cachedLatestContent = res.content;
+  return res;
 }
 
-export async function deleteProject(id: string): Promise<{ content: SiteContent }> {
-  return requestJson<{ content: SiteContent }>(
-    `/api/projects/${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-    }
-  );
+export async function deleteProject(
+  id: string
+): Promise<{ content: SiteContent }> {
+  const content = await deleteProjectFromFirestore(id, cachedLatestContent);
+  cachedLatestContent = content;
+  return { content };
 }
 
 export async function createDocumentation(
   item: Omit<DocumentationItem, 'id'> & { id?: string }
 ): Promise<{ content: SiteContent; item: DocumentationItem }> {
-  return requestJson<{ content: SiteContent; item: DocumentationItem }>(
-    '/api/documentation',
-    {
-      method: 'POST',
-      body: JSON.stringify(item),
-    }
-  );
+  const res = await upsertDocumentationToFirestore(item, cachedLatestContent);
+  cachedLatestContent = res.content;
+  return res;
 }
 
 export async function updateDocumentation(
   item: DocumentationItem
 ): Promise<{ content: SiteContent; item: DocumentationItem }> {
-  return requestJson<{ content: SiteContent; item: DocumentationItem }>(
-    `/api/documentation/${encodeURIComponent(item.id)}`,
-    {
-      method: 'PUT',
-      body: JSON.stringify(item),
-    }
-  );
+  const res = await upsertDocumentationToFirestore(item, cachedLatestContent);
+  cachedLatestContent = res.content;
+  return res;
 }
 
 export async function deleteDocumentation(
   id: string
 ): Promise<{ content: SiteContent }> {
-  return requestJson<{ content: SiteContent }>(
-    `/api/documentation/${encodeURIComponent(id)}`,
-    {
-      method: 'DELETE',
-    }
+  const content = await deleteDocumentationFromFirestore(
+    id,
+    cachedLatestContent
   );
-}
-
-export function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-      } else {
-        reject(new Error('Could not read file.'));
-      }
-    };
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.readAsDataURL(file);
-  });
+  cachedLatestContent = content;
+  return { content };
 }
 
 export async function uploadImageFile(file: File): Promise<string> {
-  const dataUrl = await readFileAsDataUrl(file);
-  const res = await requestJson<{ url: string }>('/api/upload', {
-    method: 'POST',
-    body: JSON.stringify({ dataUrl, fileName: file.name }),
-  });
-  return res.url;
+  return uploadImageToFirestore(file);
+}
+
+export async function importBackupSiteContent(
+  next: SiteContent
+): Promise<SiteContent> {
+  const saved = await importSiteContentToFirestore(next);
+  cachedLatestContent = saved;
+  return saved;
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Delete, Lock, X } from 'lucide-react';
+import { ArrowRight, Delete, X } from 'lucide-react';
 import { loginEditorPin } from '../utils/api.ts';
 
 interface PinAuthModalProps {
@@ -16,37 +16,45 @@ export function PinAuthModal({
   onAuthenticated,
 }: PinAuthModalProps) {
   const [pin, setPin] = useState('');
-  const [error, setError] = useState('');
+  const [hasError, setHasError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   if (!open) return null;
 
+  const handleClose = () => {
+    setPin('');
+    setHasError(false);
+    onClose();
+  };
+
   const handleAppend = (digit: string) => {
-    setError('');
+    setHasError(false);
     setPin((prev) => (prev.length < 16 ? prev + digit : prev));
   };
 
   const handleBackspace = () => {
-    setError('');
+    setHasError(false);
     setPin((prev) => prev.slice(0, -1));
   };
 
   const handleSubmit = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     if (!pin.trim()) {
-      setError('Masukkan kode akses numerik.');
+      setHasError(true);
       return;
     }
     setSubmitting(true);
-    setError('');
+    setHasError(false);
     try {
       const result = await loginEditorPin(pin);
       if (result.authenticated) {
         setPin('');
         onAuthenticated();
+      } else {
+        setHasError(true);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kode akses tidak valid.');
+    } catch {
+      setHasError(true);
     } finally {
       setSubmitting(false);
     }
@@ -56,68 +64,51 @@ export function PinAuthModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="editor-auth-title"
+      aria-label="Input PIN"
+      onClick={handleClose}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1d37]/55 backdrop-blur-[2px] p-4"
     >
-      <div className="w-full max-w-sm surface-elevated rounded-[3px] p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4 border-b border-[#e4eefb] pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-[2px] bg-[#ebf2fc] border border-[#cddbf0] flex items-center justify-center text-[#1d4ed8]">
-              <Lock className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <div>
-              <h2
-                id="editor-auth-title"
-                className="text-base font-bold text-[#0a1d37]"
-              >
-                Akses Mode Editor
-              </h2>
-              <p className="text-xs text-[#5d7699]">
-                Masukkan kode numerik administrator
-              </p>
-            </div>
-          </div>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-xs surface-elevated rounded-[3px] p-4 space-y-3"
+      >
+        <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => {
-              setPin('');
-              setError('');
-              onClose();
-            }}
-            aria-label="Tutup dialog akses"
-            className="w-8 h-8 rounded-[2px] flex items-center justify-center text-[#5d7699] hover:text-[#0a1d37] hover:bg-[#ebf2fc] transition-colors"
+            onClick={handleClose}
+            aria-label="Tutup"
+            className="w-7 h-7 rounded-[2px] flex items-center justify-center text-[#5d7699] hover:text-[#0a1d37] hover:bg-[#ebf2fc] transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label
-              htmlFor="editor-pin-input"
-              className="block text-xs font-semibold text-[#334e73] mb-1.5"
-            >
-              Kode Akses Numerik
-            </label>
             <input
               id="editor-pin-input"
               type="password"
               inputMode="numeric"
               autoComplete="off"
               autoFocus
+              aria-label="Input angka"
+              aria-invalid={hasError}
               value={pin}
               onChange={(e) => {
-                setError('');
+                setHasError(false);
                 setPin(e.target.value.replace(/[^0-9]/g, ''));
               }}
-              placeholder="••••••••••"
-              className="w-full h-11 px-3.5 rounded-[2px] bezel-recessed font-serif text-lg tracking-[0.25em] text-[#0a1d37] focus:outline-2 focus:outline-[#1d4ed8]"
+              className={`w-full h-12 px-3.5 rounded-[2px] bezel-recessed font-sans text-lg tracking-[0.28em] text-[#0a1d37] focus:outline-2 ${
+                hasError
+                  ? 'border border-[#dc2626] bg-[#fef2f2] focus:outline-[#dc2626]'
+                  : 'focus:outline-[#1d4ed8]'
+              }`}
             />
           </div>
 
           <div
-            className="bezel-recessed rounded-[2px] p-2.5 grid grid-cols-3 gap-2"
-            aria-label="Papan tombol numerik"
+            className="bezel-recessed rounded-[2px] p-2 grid grid-cols-3 gap-2 select-none"
+            aria-label="Papan angka"
           >
             {KEYPAD_DIGITS.map((digit) => (
               <button
@@ -129,16 +120,16 @@ export function PinAuthModal({
                 {digit}
               </button>
             ))}
+
             <button
               type="button"
-              onClick={() => {
-                setPin('');
-                setError('');
-              }}
-              className="h-11 rounded-[2px] pin-key text-xs font-semibold text-[#456084]"
+              onClick={handleBackspace}
+              aria-label="Hapus satu angka"
+              className="h-11 rounded-[2px] pin-key flex items-center justify-center text-[#456084]"
             >
-              Hapus
+              <Delete className="w-4 h-4" aria-hidden="true" />
             </button>
+
             <button
               type="button"
               onClick={() => handleAppend('0')}
@@ -146,39 +137,14 @@ export function PinAuthModal({
             >
               0
             </button>
-            <button
-              type="button"
-              onClick={handleBackspace}
-              aria-label="Hapus satu digit"
-              className="h-11 rounded-[2px] pin-key flex items-center justify-center text-[#456084]"
-            >
-              <Delete className="w-4 h-4" />
-            </button>
-          </div>
 
-          {error && (
-            <p
-              role="alert"
-              className="text-xs font-medium text-[#b91c1c] bg-[#fef2f2] border border-[#fecaca] rounded-[2px] px-3 py-2"
-            >
-              {error}
-            </p>
-          )}
-
-          <div className="flex items-center justify-end gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2.5 rounded-[2px] text-xs font-semibold text-[#334e73] btn-tactile-secondary"
-            >
-              Batal
-            </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2.5 rounded-[2px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+              aria-label="Masuk"
+              className="h-11 rounded-[2px] btn-tactile flex items-center justify-center text-white disabled:opacity-60"
             >
-              {submitting ? 'Memverifikasi...' : 'Buka Editor'}
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </form>

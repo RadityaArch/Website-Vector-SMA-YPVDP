@@ -1,0 +1,611 @@
+{
+  "entities": {
+    "LandingConfig": {
+      "title": "LandingConfig",
+      "description": "Configuration document for the VECTOR home/landing page content and featured photo gallery.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"],
+          "description": "Public visibility flag for published landing configuration."
+        },
+        "heroKicker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "heroHeadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "heroSubheadline": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "introSectionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "introSectionBody": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "disciplines": {
+          "type": "array",
+          "description": "Core engineering disciplines rendered on the landing page (max 12 items)."
+        },
+        "featuredProjectsTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "featuredProjectsSubtitle": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "featuredDocsTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "featuredDocsSubtitle": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "previewPhotos": {
+          "type": "array",
+          "description": "Preview gallery photos displayed on the landing page (max 24 items)."
+        },
+        "ctaKicker": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ctaTitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ctaBody": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "heroKicker",
+        "heroImageUrl",
+        "heroHeadline",
+        "heroSubheadline",
+        "introSectionTitle",
+        "introSectionBody",
+        "disciplines",
+        "featuredProjectsTitle",
+        "featuredProjectsSubtitle",
+        "featuredDocsTitle",
+        "featuredDocsSubtitle",
+        "previewPhotos",
+        "ctaKicker",
+        "ctaTitle",
+        "ctaBody",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AboutConfig": {
+      "title": "AboutConfig",
+      "description": "Configuration document for the VECTOR About page, OLED keychain patterns, work programs, and footer identity.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "introTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "introParagraph1": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "introParagraph2": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "charterPeriodLabel": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "chairpersonName": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "coreFocus": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "primaryPlatform": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "footerDescription": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "possibilities": {
+          "type": "array",
+          "description": "Project possibilities list (max 20 items)."
+        },
+        "roadmapStages": {
+          "type": "array",
+          "description": "Learning roadmap stages list (max 20 items)."
+        },
+        "keychainTitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "keychainDescription": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "keychainProjectSlug": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "oledScreens": {
+          "type": "array",
+          "description": "Non-text pixel art OLED screen modes (max 12 items)."
+        },
+        "workPrograms": {
+          "type": "array",
+          "description": "Annual work programs (max 20 items)."
+        },
+        "workProgramPdfUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "introTitle",
+        "introParagraph1",
+        "introParagraph2",
+        "charterPeriodLabel",
+        "organizationName",
+        "chairpersonName",
+        "coreFocus",
+        "primaryPlatform",
+        "footerDescription",
+        "possibilities",
+        "roadmapStages",
+        "keychainTitle",
+        "keychainDescription",
+        "keychainProjectSlug",
+        "oledScreens",
+        "workPrograms",
+        "workProgramPdfUrl",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "An engineering, IoT, electronics, or robotics project published by VECTOR.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": ["IoT & ESP32", "Robotics", "Electronics", "Embedded Systems"]
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "overview": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "problemStatement": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "objectives": {
+          "type": "array",
+          "description": "List of project objectives (max 20 items)."
+        },
+        "howItWorks": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "components": {
+          "type": "array",
+          "description": "Hardware/software components list (max 40 items)."
+        },
+        "developmentProcess": {
+          "type": "array",
+          "description": "Step-by-step development process (max 25 items)."
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Project gallery image URLs (max 20 items)."
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "resultsOutcomes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "featuredOnLanding": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "id",
+        "slug",
+        "title",
+        "category",
+        "year",
+        "status",
+        "shortDescription",
+        "thumbnailUrl",
+        "overview",
+        "problemStatement",
+        "objectives",
+        "howItWorks",
+        "components",
+        "developmentProcess",
+        "galleryImages",
+        "videoUrl",
+        "resultsOutcomes",
+        "featuredOnLanding",
+        "sortOrder",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentationEntry": {
+      "title": "DocumentationEntry",
+      "description": "A photograph or YouTube/Instagram link documenting VECTOR activities, workshops, or events.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "type": {
+          "type": "string",
+          "enum": ["photo", "youtube", "instagram"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Activity", "Workshop", "Event", "Development"]
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "featuredOnLanding": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "id",
+        "title",
+        "type",
+        "category",
+        "date",
+        "description",
+        "imageUrl",
+        "externalUrl",
+        "featuredOnLanding",
+        "sortOrder",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteMedia": {
+      "title": "SiteMedia",
+      "description": "Compressed uploaded image asset stored within the 1MB Firestore document boundary.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"]
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 750000
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "id",
+        "fileName",
+        "mimeType",
+        "dataUrl",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized VECTOR website administrator profile for Firestore RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Idea": {
+      "title": "Idea",
+      "description": "A public idea posted to the VECTOR Board of Ideas bulletin board with upvote and downvote counts.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 1200
+        },
+        "upvotes": {
+          "type": "integer"
+        },
+        "downvotes": {
+          "type": "integer"
+        },
+        "netScore": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "id",
+        "authorName",
+        "description",
+        "upvotes",
+        "downvotes",
+        "netScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/site_config/landing": {
+      "schema": { "$ref": "#/entities/LandingConfig" },
+      "description": "Singleton document storing VECTOR home/landing page copy and preview gallery configuration."
+    },
+    "/site_config/about": {
+      "schema": { "$ref": "#/entities/AboutConfig" },
+      "description": "Singleton document storing VECTOR about page sections, OLED screen modes, work programs, and footer metadata."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Collection of VECTOR engineering, IoT, electronics, and robotics projects."
+    },
+    "/documentation/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentationEntry" },
+      "description": "Collection of VECTOR activity photos and external YouTube/Instagram documentation links."
+    },
+    "/site_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/SiteMedia" },
+      "description": "Collection of compressed image data URLs uploaded through the VECTOR Editor."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "RBAC admin registry controlling write access across VECTOR CMS collections."
+    },
+    "/ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/Idea" },
+      "description": "Public bulletin board collection for community ideas, upvotes, and downvotes."
+    }
+  }
+}

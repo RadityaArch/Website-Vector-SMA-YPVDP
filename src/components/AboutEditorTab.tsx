@@ -55,7 +55,7 @@ export function AboutEditorTab({
       const res = await saveAboutConfig(draft);
       onContentUpdated(res.content);
       onNotify(
-        'Halaman Tentang dan metadata footer berhasil disimpan secara permanen ke kode.'
+        'Halaman Tentang dan metadata footer berhasil disimpan secara permanen ke Firebase Firestore.'
       );
     } catch (err) {
       onFail(err);
@@ -918,7 +918,7 @@ export function AboutEditorTab({
       {/* Bilah Simpan Tetap */}
       <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white border-t border-[#d4e1f3] flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-[#456084]">
-          Perubahan ditulis langsung ke penyimpanan kode proyek dan diperbarui
+          Perubahan ditulis permanen ke Firebase Firestore dan diperbarui
           untuk semua pengunjung.
         </span>
         <button

@@ -14,8 +14,8 @@ function getOrCreateSessionSecret(): string {
   if (process.env.VECTOR_SESSION_SECRET) {
     return process.env.VECTOR_SESSION_SECRET;
   }
-  const dataDir = path.resolve(process.cwd(), 'data');
-  const secretPath = path.join(dataDir, '.session-secret');
+  const dataDir = path.join(process.cwd(), 'data');
+  const secretPath = path.join(process.cwd(), 'data', '.session-secret');
   try {
     if (fs.existsSync(secretPath)) {
       const existing = fs.readFileSync(secretPath, 'utf8').trim();

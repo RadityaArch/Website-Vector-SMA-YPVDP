@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Cpu } from 'lucide-react';
+import { getCachedMediaUrl, resolveMediaUrl } from '../utils/firestoreContent.ts';
 
 interface SmartImageProps {
   src: string;
@@ -15,12 +16,46 @@ export function SmartImage({
   fallbackLabel,
 }: SmartImageProps) {
   const [failed, setFailed] = useState(false);
+  const [resolvedSrc, setResolvedSrc] = useState<string>(() => {
+    if (!src) return '';
+    return getCachedMediaUrl(src) ?? (src.startsWith('media://') ? '' : src);
+  });
 
   useEffect(() => {
     setFailed(false);
+    if (!src) {
+      setResolvedSrc('');
+      return;
+    }
+    if (!src.startsWith('media://')) {
+      setResolvedSrc(src);
+      return;
+    }
+
+    const cached = getCachedMediaUrl(src);
+    if (cached) {
+      setResolvedSrc(cached);
+      return;
+    }
+
+    let cancelled = false;
+    void resolveMediaUrl(src)
+      .then((dataUrl) => {
+        if (!cancelled) {
+          setResolvedSrc(dataUrl);
+          if (!dataUrl) setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [src]);
 
-  if (!src || failed) {
+  if (!src || failed || (src.startsWith('media://') && !resolvedSrc)) {
     return (
       <div
         role="img"
@@ -37,7 +72,7 @@ export function SmartImage({
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       loading="lazy"
