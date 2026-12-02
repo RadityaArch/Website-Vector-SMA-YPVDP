@@ -1,7 +1,10 @@
-import { ArrowRight, Pencil } from 'lucide-react';
+import { useState, type MouseEvent } from 'react';
+import { ArrowRight, Lightbulb, Pencil } from 'lucide-react';
 import type { SiteContent } from '../types.ts';
 import { formatDocCategory, formatProjectCategory } from '../utils/labels.ts';
+import { getRetroAccent } from '../utils/theme.ts';
 import { SmartImage } from '../components/SmartImage.tsx';
+import defaultHeroPhoto from '../assets/images/hero_vector_robotics_workshop_1796231292950.jpg';
 
 interface HomePageProps {
   content: SiteContent;
@@ -9,6 +12,8 @@ interface HomePageProps {
   onNavigate: (path: string) => void;
   onOpenEditor: (tab: 'landing' | 'projects' | 'documentation') => void;
 }
+
+const DEFAULT_HERO_PHOTO = defaultHeroPhoto;
 
 export function HomePage({
   content,
@@ -24,87 +29,164 @@ export function HomePage({
   const featuredDocs = content.documentation.filter((d) => d.featuredOnLanding);
   const previewPhotos = landing.previewPhotos;
 
-  return (
-    <div className="space-y-20 pb-8">
-      {/* Bagian Hero */}
-      <section className="pt-8 sm:pt-12">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-6 flex flex-col justify-between py-2 space-y-6">
-              <div className="space-y-4">
-                <p className="font-serif italic text-sm tracking-wide text-[#1d4ed8]">
-                  {landing.heroKicker}
-                </p>
-                <h1
-                  className="font-bold tracking-tight text-[#0a1d37] leading-[1.12]"
-                  style={{ fontSize: 'clamp(2.15rem, 3.8vw, 3.25rem)' }}
-                >
-                  {landing.heroHeadline}
-                </h1>
-                <p className="text-base text-[#456084] leading-relaxed max-w-xl">
-                  {landing.heroSubheadline}
-                </p>
-              </div>
+  const [spotPos, setSpotPos] = useState({ x: 50, y: 45 });
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <a
-                  href="/projects"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/projects');
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-[2px] text-sm font-semibold text-white btn-tactile whitespace-nowrap shrink-0"
-                >
-                  <span>Jelajahi Proyek</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </a>
-                <a
-                  href="/about"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/about');
-                  }}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-[2px] text-sm font-semibold text-[#0a1d37] btn-tactile-secondary whitespace-nowrap shrink-0"
-                >
-                  Tentang VECTOR
-                </a>
-                {isEditor && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenEditor('landing')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[2px] text-xs font-semibold text-[#1d4ed8] bg-[#ebf2fc] border border-[#c8d7ec] hover:bg-[#dce8f8] whitespace-nowrap shrink-0"
-                  >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                    Edit Beranda
-                  </button>
-                )}
-              </div>
+  const resolvedHeroBg =
+    !landing.heroImageUrl || landing.heroImageUrl === '/images/hero-vector-lab.svg'
+      ? DEFAULT_HERO_PHOTO
+      : landing.heroImageUrl;
+
+  const displayTitle =
+    !landing.heroHeadline ||
+    landing.heroHeadline ===
+      'Merancang Masa Depan Lewat Kode, Rangkaian, dan Robotika.'
+      ? 'VECTOR'
+      : landing.heroHeadline;
+
+  const handleHeroMouseMove = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+    setSpotPos({ x, y });
+  };
+
+  return (
+    <div className="space-y-14 sm:space-y-20 pb-8">
+      {/* Hero Full-Bleed Photo Stage with Middle-Aligned VECTOR + SMA YPVDP + Description */}
+      <section className="px-4 sm:px-6 pt-3 sm:pt-5">
+        <div
+          onMouseMove={handleHeroMouseMove}
+          className="max-w-[1220px] mx-auto relative rounded-[20px] overflow-hidden min-h-[520px] sm:min-h-[590px] flex items-center justify-center clay-card"
+        >
+          {/* Background Photo with Gentle Motion */}
+          <div className="absolute inset-0 overflow-hidden bg-[#0a0d16]">
+            <SmartImage
+              src={resolvedHeroBg}
+              alt="Aktivitas laboratorium robotika dan elektronika VECTOR SMA YPVDP"
+              className="w-full h-full object-cover hero-bg-motion opacity-85"
+              hideFallbackContent
+              eager
+            />
+          </div>
+
+          {/* Contrast Scrim for Crisp WCAG AA Readability */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#080c17]/75 via-[#0c1324]/68 to-[#080c17]/90"
+          />
+
+          {/* ARC Raiders-inspired 4-Band Parallel Retro Diagonal Stripes Accent */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 420 420"
+            className="absolute -top-6 -left-6 w-56 sm:w-80 h-56 sm:h-80 pointer-events-none opacity-80"
+          >
+            <g transform="rotate(-32 100 100)">
+              <rect x="-40" y="34" width="520" height="11" fill="#e0242d" />
+              <rect x="-40" y="51" width="520" height="11" fill="#f5a623" />
+              <rect x="-40" y="68" width="520" height="11" fill="#13c25a" />
+              <rect x="-40" y="85" width="520" height="11" fill="#12b5e5" />
+            </g>
+          </svg>
+
+          {/* Subtle Mouse-Tracked Warm-Cyan Ambient Spotlight */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(520px circle at ${spotPos.x}% ${spotPos.y}%, rgba(18, 181, 229, 0.22), rgba(245, 166, 35, 0.12) 45%, transparent 78%)`,
+            }}
+          />
+
+          {/* Middle-Aligned Hero Copy & Interactive Clay CTAs */}
+          <div className="relative z-10 w-full max-w-3xl mx-auto px-6 sm:px-10 py-14 sm:py-20 text-center flex flex-col items-center space-y-6">
+            <div className="space-y-2">
+              <h1
+                className="font-extrabold tracking-tight leading-none hero-clay-wordmark"
+                style={{ fontSize: 'clamp(3.35rem, 9vw, 6.25rem)' }}
+              >
+                {displayTitle}
+              </h1>
+              <p className="font-serif italic tracking-[0.22em] text-base sm:text-xl font-bold text-[#f5b82e] drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]">
+                SMA YPVDP
+              </p>
             </div>
 
-            <div className="lg:col-span-6">
-              <div className="rounded-[3px] p-1.5 bezel-recessed">
-                <div className="aspect-[16/9] w-full rounded-[2px] overflow-hidden bg-[#0a1d37] border border-[#1e3a8a]/30">
-                  <SmartImage
-                    src={landing.heroImageUrl}
-                    alt="Visual utama laboratorium rekayasa dan robotika VECTOR"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
+            {/* Crisp 4-Band Cassette Retro Divider */}
+            <div
+              aria-hidden="true"
+              className="w-32 sm:w-40 h-1.5 rounded-full retro-stripe-bar shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+            />
+
+            <p className="text-sm sm:text-lg text-[#e8ecf4] leading-relaxed max-w-2xl font-medium drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
+              {landing.heroSubheadline}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+              <a
+                href="/projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/projects');
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white btn-tactile whitespace-nowrap shrink-0"
+              >
+                <span>Jelajahi Proyek</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </a>
+
+              <a
+                href="/ideas"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/ideas');
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-[#111827] bg-[#f7f2e3] hover:bg-[#efe6ce] border border-white/85 shadow-[0_10px_20px_-6px_rgba(245,166,35,0.42),inset_0_3px_6px_rgba(255,255,255,0.95),inset_0_-3px_6px_rgba(196,154,69,0.3)] transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+              >
+                <Lightbulb className="w-4 h-4 text-[#e5920c]" aria-hidden="true" />
+                <span>Board of Ideas</span>
+              </a>
+
+              <a
+                href="/about"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigate('/about');
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-[#f2efe4] bg-[#161c2e]/75 hover:bg-[#1e2740]/90 border border-[#f2efe4]/30 backdrop-blur-md shadow-[0_10px_20px_-6px_rgba(0,0,0,0.5),inset_0_2px_4px_rgba(242,239,228,0.16)] transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap shrink-0"
+              >
+                <span>Tentang VECTOR</span>
+              </a>
+
+              {isEditor && (
+                <button
+                  type="button"
+                  onClick={() => onOpenEditor('landing')}
+                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs font-bold text-[#111827] bg-[#f7f6f1] hover:bg-white shadow-md whitespace-nowrap shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+                  Edit Beranda
+                </button>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Pengenalan VECTOR & Bidang Inti */}
-      <section className="border-y border-[#d4e1f3] bg-white py-16">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+      {/* Pengenalan VECTOR & 4 Bidang Inti Claymorphic */}
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1200px] mx-auto clay-card rounded-2xl p-6 sm:p-10 lg:p-11">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0a1d37]">
+              <div
+                aria-hidden="true"
+                className="w-16 h-1.5 rounded-full retro-stripe-bar"
+              />
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
                 {landing.introSectionTitle}
               </h2>
-              <p className="text-sm sm:text-base text-[#456084] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
                 {landing.introSectionBody}
               </p>
               <div className="pt-2">
@@ -114,7 +196,7 @@ export function HomePage({
                     e.preventDefault();
                     onNavigate('/about#roadmap');
                   }}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d4ed8] hover:underline"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2] btn-tactile-secondary"
                 >
                   <span>Lihat Peta Jalan Belajar 5 Tahap</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -122,41 +204,49 @@ export function HomePage({
               </div>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 border border-[#d4e1f3] rounded-[3px] overflow-hidden bg-[#f6f9fe]">
-              {landing.disciplines.map((item, idx) => (
-                <div
-                  key={`${item.index}-${idx}`}
-                  className={`p-6 bg-white space-y-2 ${
-                    idx % 2 === 0 ? 'sm:border-r sm:border-[#d4e1f3]' : ''
-                  } ${idx < 2 ? 'border-b border-[#d4e1f3]' : ''} ${
-                    idx === 2 ? 'border-b sm:border-b-0 border-[#d4e1f3]' : ''
-                  }`}
-                >
-                  <div className="font-serif text-sm font-bold text-[#1d4ed8] tabular-nums">
-                    {item.index}.
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {landing.disciplines.map((item, idx) => {
+                const accent = getRetroAccent(idx);
+                return (
+                  <div
+                    key={`${item.index}-${idx}`}
+                    className="clay-soft rounded-2xl p-6 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className={`font-serif text-base font-bold tabular-nums ${accent.textClass}`}
+                      >
+                        {item.index}.
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="w-8 h-1.5 rounded-full"
+                        style={{ backgroundColor: accent.barColor }}
+                      />
+                    </div>
+                    <h3 className="text-base font-bold text-[#111827] dark:text-[#f2efe4]">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+                      {item.description}
+                    </p>
                   </div>
-                  <h3 className="text-base font-bold text-[#0a1d37]">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-[#456084] leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
       </section>
 
       {/* Pratinjau Proyek Pilihan */}
-      <section>
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-8">
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1200px] mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0a1d37]">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
                 {landing.featuredProjectsTitle}
               </h2>
-              <p className="text-sm text-[#456084] max-w-xl">
+              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] max-w-xl">
                 {landing.featuredProjectsSubtitle}
               </p>
             </div>
@@ -165,7 +255,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onOpenEditor('landing')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-semibold text-[#1d4ed8] bg-[#ebf2fc] border border-[#c8d7ec] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2] btn-tactile-secondary whitespace-nowrap shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   Kelola Pilihan
@@ -177,7 +267,7 @@ export function HomePage({
                   e.preventDefault();
                   onNavigate('/projects');
                 }}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d4ed8] hover:underline whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2] btn-tactile-secondary whitespace-nowrap shrink-0"
               >
                 <span>Semua Proyek</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -186,59 +276,71 @@ export function HomePage({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {displayedProjects.map((project) => (
-              <a
-                key={project.id}
-                href={`/projects/${project.slug}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate(`/projects/${project.slug}`);
-                }}
-                className="group surface-elevated rounded-[3px] overflow-hidden flex flex-col transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8]"
-              >
-                <div className="aspect-[4/3] bg-[#ebf2fc] border-b border-[#d4e1f3] overflow-hidden">
-                  <SmartImage
-                    src={project.thumbnailUrl}
-                    alt={project.title}
-                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                  />
-                </div>
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-[#5d7699]">
-                      <span className="font-medium text-[#1d4ed8]">
-                        {formatProjectCategory(project.category)}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-serif tabular-nums">{project.year}</span>
+            {displayedProjects.map((project, idx) => {
+              const accent = getRetroAccent(idx);
+              return (
+                <a
+                  key={project.id}
+                  href={`/projects/${project.slug}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(`/projects/${project.slug}`);
+                  }}
+                  className="group clay-card clay-card-interactive rounded-2xl p-3.5 flex flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]"
+                >
+                  <div className="aspect-[4/3] rounded-xl clay-inset overflow-hidden">
+                    <SmartImage
+                      src={project.thumbnailUrl}
+                      alt={project.title}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="p-3 pt-4 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#5b6d8a] dark:text-[#8696b5]">
+                        <div className="flex items-center gap-2">
+                          <span className={`font-bold ${accent.textClass}`}>
+                            {formatProjectCategory(project.category)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-serif tabular-nums">
+                            {project.year}
+                          </span>
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          className="w-6 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: accent.barColor }}
+                        />
+                      </div>
+                      <h3 className="text-base font-bold text-[#111827] dark:text-[#f2efe4] group-hover:text-[#1d4ed8] dark:group-hover:text-[#33c7f2] transition-colors">
+                        {project.title}
+                      </h3>
+                      <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed line-clamp-3">
+                        {project.shortDescription}
+                      </p>
                     </div>
-                    <h3 className="text-base font-bold text-[#0a1d37] group-hover:text-[#1d4ed8] transition-colors">
-                      {project.title}
-                    </h3>
-                    <p className="text-sm text-[#456084] leading-relaxed line-clamp-3">
-                      {project.shortDescription}
-                    </p>
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2]">
+                      <span>Lihat Detail Proyek</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </div>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1d4ed8]">
-                    <span>Lihat Detail Proyek</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </div>
-                </div>
-              </a>
-            ))}
+                </a>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Pratinjau Aktivitas & Dokumentasi Terkini */}
-      <section>
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-8">
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1200px] mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0a1d37]">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
                 {landing.featuredDocsTitle}
               </h2>
-              <p className="text-sm text-[#456084] max-w-xl">
+              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] max-w-xl">
                 {landing.featuredDocsSubtitle}
               </p>
             </div>
@@ -247,7 +349,7 @@ export function HomePage({
                 <button
                   type="button"
                   onClick={() => onOpenEditor('landing')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-semibold text-[#1d4ed8] bg-[#ebf2fc] border border-[#c8d7ec] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2] btn-tactile-secondary whitespace-nowrap shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                   Kelola Foto
@@ -259,7 +361,7 @@ export function HomePage({
                   e.preventDefault();
                   onNavigate('/documentation');
                 }}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d4ed8] hover:underline whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2] btn-tactile-secondary whitespace-nowrap shrink-0"
               >
                 <span>Buka Arsip</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -269,89 +371,123 @@ export function HomePage({
 
           {previewPhotos.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {previewPhotos.map((photo) => (
-                <figure
-                  key={photo.id}
-                  className="surface-elevated rounded-[3px] overflow-hidden"
-                >
-                  <div className="aspect-[4/3] bg-[#ebf2fc] border-b border-[#d4e1f3] overflow-hidden">
-                    <SmartImage
-                      src={photo.imageUrl}
-                      alt={photo.caption}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <figcaption className="p-4 space-y-1">
-                    <div className="text-xs font-medium text-[#1d4ed8]">
-                      {photo.categoryLabel}
+              {previewPhotos.map((photo, idx) => {
+                const accent = getRetroAccent(idx + 1);
+                return (
+                  <figure
+                    key={photo.id}
+                    className="clay-card rounded-2xl p-3.5"
+                  >
+                    <div className="aspect-[4/3] rounded-xl clay-inset overflow-hidden">
+                      <SmartImage
+                        src={photo.imageUrl}
+                        alt={photo.caption}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-                    <div className="text-sm font-semibold text-[#0a1d37]">
-                      {photo.caption}
-                    </div>
-                  </figcaption>
-                </figure>
-              ))}
+                    <figcaption className="p-3 pt-4 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-xs font-bold ${accent.textClass}`}>
+                          {photo.categoryLabel}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="w-6 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: accent.barColor }}
+                        />
+                      </div>
+                      <div className="text-sm font-bold text-[#111827] dark:text-[#f2efe4]">
+                        {photo.caption}
+                      </div>
+                    </figcaption>
+                  </figure>
+                );
+              })}
             </div>
           )}
 
           {featuredDocs.length > 0 && (
-            <div className="border-t border-[#d4e1f3] pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-              {featuredDocs.slice(0, 3).map((doc) => (
-                <a
-                  key={doc.id}
-                  href="/documentation"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onNavigate('/documentation');
-                  }}
-                  className="p-4 rounded-[2px] bg-white border border-[#d4e1f3] hover:border-[#93b4e2] transition-colors space-y-1.5"
-                >
-                  <div className="flex items-center gap-2 text-xs text-[#5d7699]">
-                    <span className="font-medium text-[#1d4ed8]">
-                      {formatDocCategory(doc.category)}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-serif tabular-nums">{doc.date}</span>
-                  </div>
-                  <h3 className="text-sm font-bold text-[#0a1d37]">
-                    {doc.title}
-                  </h3>
-                  <p className="text-xs text-[#456084] line-clamp-2 leading-relaxed">
-                    {doc.description}
-                  </p>
-                </a>
-              ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {featuredDocs.slice(0, 3).map((doc, idx) => {
+                const accent = getRetroAccent(idx + 2);
+                return (
+                  <a
+                    key={doc.id}
+                    href="/documentation"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigate('/documentation');
+                    }}
+                    className="clay-soft clay-card-interactive rounded-2xl p-5 space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#5b6d8a] dark:text-[#8696b5]">
+                      <div className="flex items-center gap-2">
+                        <span className={`font-bold ${accent.textClass}`}>
+                          {formatDocCategory(doc.category)}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-serif tabular-nums">{doc.date}</span>
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="w-6 h-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: accent.barColor }}
+                      />
+                    </div>
+                    <h3 className="text-sm font-bold text-[#111827] dark:text-[#f2efe4]">
+                      {doc.title}
+                    </h3>
+                    <p className="text-xs text-[#4b5c78] dark:text-[#9aa8c4] line-clamp-2 leading-relaxed">
+                      {doc.description}
+                    </p>
+                  </a>
+                );
+              })}
             </div>
           )}
         </div>
       </section>
 
       {/* Jalur Menuju Tentang & Program Kerja 2027 */}
-      <section>
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
-          <div className="rounded-[3px] bg-gradient-to-br from-[#0a1d37] via-[#112c52] to-[#173b6d] text-white p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center border border-[#1e3a8a]">
-            <div className="lg:col-span-8 space-y-3">
-              <p className="font-serif italic text-sm text-[#93c5fd]">
+      <section className="px-4 sm:px-6">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="rounded-[20px] relative overflow-hidden bg-gradient-to-br from-[#0e1526] via-[#152344] to-[#1e3a8a] text-[#f2efe4] p-8 sm:p-11 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_20px_38px_-12px_rgba(10,16,34,0.5),inset_0_3px_10px_rgba(242,239,228,0.14),inset_0_-7px_16px_rgba(4,7,18,0.68)] border border-[#f2efe4]/15">
+            {/* Subtle corner retro racing stripe */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 260 260"
+              className="absolute -bottom-10 -right-10 w-44 h-44 pointer-events-none opacity-45"
+            >
+              <g transform="rotate(-32 130 130)">
+                <rect x="-20" y="60" width="320" height="8" fill="#e0242d" />
+                <rect x="-20" y="73" width="320" height="8" fill="#f5a623" />
+                <rect x="-20" y="86" width="320" height="8" fill="#13c25a" />
+                <rect x="-20" y="99" width="320" height="8" fill="#12b5e5" />
+              </g>
+            </svg>
+            <div className="relative z-10 lg:col-span-8 space-y-3">
+              <div className="w-16 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+              <p className="font-serif italic text-sm text-[#f5b82e]">
                 {landing.ctaKicker}
               </p>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#f2efe4]">
                 {landing.ctaTitle}
               </h2>
-              <p className="text-sm sm:text-base text-[#cbdcf5] leading-relaxed max-w-2xl">
+              <p className="text-sm sm:text-base text-[#cbd5e1] leading-relaxed max-w-2xl">
                 {landing.ctaBody}
               </p>
             </div>
-            <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
+            <div className="relative z-10 lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
               <a
                 href="/about"
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigate('/about');
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-[2px] text-sm font-semibold text-[#0a1d37] bg-white hover:bg-[#ebf2fc] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold text-[#111827] bg-[#f7f6f1] hover:bg-white shadow-[0_10px_22px_-6px_rgba(0,0,0,0.45),inset_0_3px_6px_rgba(255,255,255,0.95)] transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap shrink-0"
               >
                 <span>Tentang VECTOR</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
               </a>
             </div>
           </div>

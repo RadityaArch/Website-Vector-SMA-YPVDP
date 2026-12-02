@@ -49,22 +49,22 @@ export class ErrorBoundary extends Component<
   render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#f6f9fe] text-[#0a1d37] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white border border-[#bfd1ea] rounded-[3px] p-6 space-y-4 shadow-sm">
-            <div className="flex items-center gap-3 text-[#b91c1c]">
+        <div className="min-h-screen bg-[#eaeff5] dark:bg-[#0a0d16] text-[#111827] dark:text-[#f2efe4] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full clay-card rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-3 text-[#e0242d] dark:text-[#f85149]">
               <AlertTriangle className="w-6 h-6 shrink-0" aria-hidden="true" />
               <h1 className="text-lg font-bold">
                 Terjadi Gangguan Koneksi atau Akses Data
               </h1>
             </div>
-            <p className="text-sm text-[#334e73] leading-relaxed">
+            <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
               {this.state.message}
             </p>
             <div className="pt-2 flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] text-xs font-semibold text-white bg-[#1d4ed8] hover:bg-[#1e40af]"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Muat Ulang Halaman

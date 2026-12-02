@@ -70,8 +70,9 @@ const DOC_CATEGORIES: DocumentationCategory[] = [
 ];
 
 const inputClass =
-  'w-full px-3 py-2 rounded-[2px] border border-[#bfd1ea] bg-white text-sm text-[#0a1d37] focus:border-[#1d4ed8] focus:outline-none';
-const labelClass = 'block text-xs font-semibold text-[#1e3a8a] mb-1.5';
+  'w-full px-3.5 py-2.5 rounded-xl clay-inset text-sm text-[#111827] dark:text-[#f2efe4] placeholder:text-[#6e85a6] dark:placeholder:text-[#7c94b8] focus:border-[#2563eb] dark:focus:border-[#60a5fa] focus:outline-none';
+const labelClass =
+  'block text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd] mb-1.5';
 
 function createEmptyProjectDraft(): ProjectItem {
   return {
@@ -475,16 +476,17 @@ export function EditorWorkspace({
       role="dialog"
       aria-modal="true"
       aria-labelledby="cms-workspace-title"
-      className="fixed inset-0 z-50 bg-[#0a1d37]/55 flex justify-end"
+      className="fixed inset-0 z-50 bg-[#0a1d37]/60 dark:bg-black/75 backdrop-blur-md flex justify-end"
     >
-      <div className="w-full max-w-4xl bg-[#f4f7fc] h-full overflow-hidden border-l border-[#bfd1ea] shadow-2xl flex flex-col">
+      <div className="w-full max-w-4xl bg-[#eef2f7] dark:bg-[#0a0d16] h-full overflow-hidden border-l border-[#d4e1f3] dark:border-[#242e47] shadow-2xl flex flex-col">
+        <div className="h-1.5 w-full retro-stripe-bar shrink-0" aria-hidden="true" />
         {/* Header Workspace */}
-        <header className="shrink-0 bg-[#0a1d37] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#1e3a8a]">
+        <header className="shrink-0 bg-[#0a1d37] dark:bg-[#081020] text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4 border-b border-[#1e3a8a]/50">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#93c5fd]">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#93c5fd]">
               Ruang Pengeditan Konten VECTOR
             </div>
-            <h2 id="cms-workspace-title" className="text-lg font-bold text-white">
+            <h2 id="cms-workspace-title" className="text-lg font-extrabold text-white">
               Editor Teks & Media Permanen
             </h2>
           </div>
@@ -492,7 +494,7 @@ export function EditorWorkspace({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/15 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-white/12 hover:bg-white/20 border border-white/20 whitespace-nowrap shrink-0 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               Kunci Editor
@@ -501,7 +503,7 @@ export function EditorWorkspace({
               type="button"
               onClick={onClose}
               aria-label="Tutup ruang editor"
-              className="w-9 h-9 rounded-[2px] flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10"
+              className="w-9 h-9 rounded-2xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -511,7 +513,7 @@ export function EditorWorkspace({
         {/* Tab Navigasi Utama Editor */}
         <nav
           aria-label="Menu tab editor"
-          className="shrink-0 bg-white border-b border-[#d4e1f3] px-5 flex items-center gap-1 overflow-x-auto"
+          className="shrink-0 bg-white/85 dark:bg-[#101c34] border-b border-[#d4e1f3] dark:border-[#1e3154] px-5 py-2 flex items-center gap-2 overflow-x-auto"
         >
           {(
             [
@@ -529,10 +531,10 @@ export function EditorWorkspace({
                 setStatusMsg('');
                 setErrorMsg('');
               }}
-              className={`px-4 py-3 text-xs font-semibold border-b-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-all ${
                 activeTab === tab.id
-                  ? 'border-[#1d4ed8] text-[#1d4ed8] bg-[#f8fbff]'
-                  : 'border-transparent text-[#456084] hover:text-[#0a1d37]'
+                  ? 'btn-tactile text-white'
+                  : 'text-[#456084] dark:text-[#9fb7db] hover:text-[#0a1d37] dark:hover:text-white hover:bg-[#e8f0fc] dark:hover:bg-[#192847]'
               }`}
             >
               {tab.label}
@@ -541,12 +543,12 @@ export function EditorWorkspace({
         </nav>
 
         {/* Bilah Sinkronisasi Firebase Firestore & Cadangan JSON */}
-        <div className="shrink-0 bg-[#f8fbff] border-b border-[#d4e1f3] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="shrink-0 bg-[#f7faff] dark:bg-[#13213c] border-b border-[#d4e1f3] dark:border-[#1e3154] px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             {isGoogleAdmin ? (
               <>
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#065f46]">
-                  <ShieldCheck className="w-4 h-4 text-[#059669]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#065f46] dark:text-[#6ee7b7]">
+                  <ShieldCheck className="w-4 h-4 text-[#059669] dark:text-[#34d399]" aria-hidden="true" />
                   <span>
                     Firebase Firestore Aktif ({firebaseUser?.email})
                   </span>
@@ -556,7 +558,7 @@ export function EditorWorkspace({
                     type="button"
                     disabled={busy}
                     onClick={handleDisconnectGoogle}
-                    className="px-2.5 py-1 rounded-[2px] border border-[#bfd1ea] bg-white text-[11px] font-semibold text-[#334e73] hover:text-[#0a1d37]"
+                    className="px-3 py-1.5 rounded-2xl btn-tactile-secondary text-[11px] font-bold text-[#334e73] dark:text-[#dce8fb] hover:text-[#0a1d37]"
                   >
                     Putuskan Google
                   </button>
@@ -564,8 +566,8 @@ export function EditorWorkspace({
               </>
             ) : (
               <>
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#1e3a8a]">
-                  <Cloud className="w-4 h-4 text-[#1d4ed8]" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#1e3a8a] dark:text-[#93c5fd]">
+                  <Cloud className="w-4 h-4 text-[#1d4ed8] dark:text-[#60a5fa]" aria-hidden="true" />
                   <span>
                     Hubungkan Google Admin ({ADMIN_EMAILS.join(' / ')}) untuk menyimpan ke Firebase Firestore
                   </span>
@@ -575,7 +577,7 @@ export function EditorWorkspace({
                     type="button"
                     disabled={busy}
                     onClick={handleConnectGoogle}
-                    className="px-3 py-1.5 rounded-[2px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
                   >
                     Hubungkan Google Admin
                   </button>
@@ -588,13 +590,13 @@ export function EditorWorkspace({
             <button
               type="button"
               onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border border-[#bfd1ea] bg-white text-[11px] font-semibold text-[#0a1d37] hover:bg-[#eff6ff]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl btn-tactile-secondary text-[11px] font-bold text-[#0a1d37] dark:text-white"
             >
-              <Download className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+              <Download className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#60a5fa]" aria-hidden="true" />
               Ekspor (.json)
             </button>
-            <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border border-[#bfd1ea] bg-white text-[11px] font-semibold text-[#0a1d37] hover:bg-[#eff6ff] cursor-pointer">
-              <FileUp className="w-3.5 h-3.5 text-[#1d4ed8]" aria-hidden="true" />
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl btn-tactile-secondary text-[11px] font-bold text-[#0a1d37] dark:text-white cursor-pointer">
+              <FileUp className="w-3.5 h-3.5 text-[#1d4ed8] dark:text-[#60a5fa]" aria-hidden="true" />
               <span>Impor (.json)</span>
               <input
                 type="file"
@@ -610,9 +612,9 @@ export function EditorWorkspace({
           {readOnlyStorage && !isGoogleAdmin && (
             <div
               role="note"
-              className="text-xs text-[#1e3a8a] bg-[#eff6ff] border-l-4 border-l-[#1d4ed8] border border-[#bfdbfe] rounded-[2px] px-4 py-3 leading-relaxed"
+              className="text-xs text-[#1e3a8a] dark:text-[#bfdbfe] bg-[#eff6ff] dark:bg-[#172a4a] border border-[#bfdbfe] dark:border-[#2a4576] rounded-2xl px-4 py-3 leading-relaxed shadow-sm"
             >
-              <strong className="font-semibold">
+              <strong className="font-bold">
                 Mode Serverless Vercel (Sistem Berkas Baca-Saja):
               </strong>{' '}
               Penyimpanan file JSON lokal di server bersifat read-only. Untuk
@@ -625,7 +627,7 @@ export function EditorWorkspace({
           {statusMsg && (
             <div
               role="status"
-              className="flex items-center gap-2 text-xs font-semibold text-[#1e40af] bg-[#eff6ff] border-l-4 border-l-[#1d4ed8] border border-[#bfdbfe] rounded-[2px] px-4 py-3"
+              className="flex items-center gap-2 text-xs font-bold text-[#1e40af] dark:text-[#93c5fd] bg-[#eff6ff] dark:bg-[#172a4a] border border-[#bfdbfe] dark:border-[#2a4576] rounded-2xl px-4 py-3 shadow-sm"
             >
               <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{statusMsg}</span>
@@ -634,7 +636,7 @@ export function EditorWorkspace({
           {errorMsg && (
             <div
               role="alert"
-              className="text-xs font-semibold text-[#b91c1c] bg-[#fef2f2] border-l-4 border-l-[#b91c1c] border border-[#fecaca] rounded-[2px] px-4 py-3"
+              className="text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#450a0a]/60 border border-[#fecaca] dark:border-[#7f1d1d] rounded-2xl px-4 py-3 shadow-sm"
             >
               {errorMsg}
             </div>
@@ -644,12 +646,12 @@ export function EditorWorkspace({
           {activeTab === 'landing' && (
             <form onSubmit={handleSaveLanding} className="space-y-6 pb-20">
               {/* Hero & Visual Utama */}
-              <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-4">
-                <div className="border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+              <section className="clay-card rounded-2xl p-5 space-y-4">
+                <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     Bagian Atas (Hero) & Gambar Utama
                   </h3>
-                  <p className="text-xs text-[#5d7699] mt-0.5">
+                  <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
                     Mengubah label pengantar, judul utama, ringkasan, serta gambar
                     hero di halaman depan.
                   </p>
@@ -709,8 +711,8 @@ export function EditorWorkspace({
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-2 border-t border-[#e4eefb]">
-                  <div className="md:col-span-4 aspect-[16/10] bg-[#f4f7fc] border border-[#dce7f5] rounded-[2px] overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-2 border-t border-[#d4e1f3] dark:border-[#1e3154]">
+                  <div className="md:col-span-4 aspect-[16/10] clay-inset rounded-2xl overflow-hidden">
                     <SmartImage
                       src={landingDraft.heroImageUrl}
                       alt="Pratinjau gambar utama hero"
@@ -734,7 +736,7 @@ export function EditorWorkspace({
                         }
                         className={inputClass}
                       />
-                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary cursor-pointer whitespace-nowrap shrink-0">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer whitespace-nowrap shrink-0">
                         <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Unggah</span>
                         <input
@@ -757,12 +759,12 @@ export function EditorWorkspace({
               </section>
 
               {/* Pengenalan & 4 Bidang Inti */}
-              <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-4">
-                <div className="border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+              <section className="clay-card rounded-2xl p-5 space-y-4">
+                <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     Bagian Pengenalan & Bidang Fokus (4 Pilar)
                   </h3>
-                  <p className="text-xs text-[#5d7699] mt-0.5">
+                  <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
                     Mengatur penjelasan apa itu VECTOR dan 4 kolom bidang inti.
                   </p>
                 </div>
@@ -803,9 +805,9 @@ export function EditorWorkspace({
                   />
                 </div>
 
-                <div className="pt-2 border-t border-[#e4eefb] space-y-3">
+                <div className="pt-2 border-t border-[#d4e1f3] dark:border-[#1e3154] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#0a1d37]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#0a1d37] dark:text-[#dce8fb]">
                       Daftar Bidang Fokus ({landingDraft.disciplines.length})
                     </span>
                     <button
@@ -825,16 +827,19 @@ export function EditorWorkspace({
                           ],
                         })
                       }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
                     >
                       <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                       Tambah Bidang
                     </button>
                   </div>
 
-                  <div className="divide-y divide-[#e4eefb] border border-[#dce7f5] rounded-[2px]">
+                  <div className="space-y-3">
                     {landingDraft.disciplines.map((disc, idx) => (
-                      <div key={idx} className="p-3 bg-[#f8fbff] space-y-2.5">
+                      <div
+                        key={idx}
+                        className="p-3.5 rounded-2xl bg-[#f7faff] dark:bg-[#13213c] border border-[#dce7f5] dark:border-[#24385f] space-y-2.5"
+                      >
                         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                           <div className="sm:col-span-2">
                             <label
@@ -892,7 +897,7 @@ export function EditorWorkspace({
                                 })
                               }
                               aria-label={`Hapus bidang ${disc.title}`}
-                              className="p-2 rounded-[2px] text-[#b91c1c] hover:bg-[#fef2f2]"
+                              className="p-2 rounded-lg text-[#b91c1c] hover:bg-[#fef2f2]"
                             >
                               <Trash2 className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -930,9 +935,9 @@ export function EditorWorkspace({
               </section>
 
               {/* Judul Bagian Proyek, Dokumentasi, & Banner Ajakan Bawah */}
-              <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-4">
-                <div className="border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+              <section className="clay-card rounded-2xl p-5 space-y-4">
+                <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     Judul Bagian Beranda & Banner Ajakan (CTA)
                   </h3>
                 </div>
@@ -1064,20 +1069,20 @@ export function EditorWorkspace({
               </section>
 
               {/* Foto Pratinjau Beranda */}
-              <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-4">
-                <div className="border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+              <section className="clay-card rounded-2xl p-5 space-y-4">
+                <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     Foto Pratinjau Beranda ({landingDraft.previewPhotos.length})
                   </h3>
                 </div>
 
-                <div className="divide-y divide-[#e4eefb] border border-[#dce7f5] rounded-[2px]">
+                <div className="space-y-3">
                   {landingDraft.previewPhotos.map((photo, index) => (
                     <div
                       key={photo.id}
-                      className="p-3 bg-[#f8fbff] grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+                      className="p-3.5 rounded-2xl bg-[#f7faff] dark:bg-[#13213c] border border-[#dce7f5] dark:border-[#24385f] grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
                     >
-                      <div className="md:col-span-3 aspect-[4/3] bg-white border border-[#dce7f5] rounded-[2px] overflow-hidden">
+                      <div className="md:col-span-3 aspect-[4/3] clay-inset rounded-2xl overflow-hidden">
                         <SmartImage
                           src={photo.imageUrl}
                           alt={photo.caption}
@@ -1164,7 +1169,7 @@ export function EditorWorkspace({
                         </div>
                       </div>
                       <div className="md:col-span-3 flex flex-wrap md:flex-col gap-2 items-stretch">
-                        <label className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#1d4ed8] bg-white border border-[#bfd1ea] cursor-pointer">
+                        <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] btn-tactile-secondary cursor-pointer">
                           <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Ganti Gambar</span>
                           <input
@@ -1194,7 +1199,7 @@ export function EditorWorkspace({
                               previewPhotos: next,
                             });
                           }}
-                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#b91c1c] border border-[#fecaca] bg-[#fef2f2] hover:bg-[#fee2e2]"
+                          className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] border border-[#fecaca] dark:border-[#7f1d1d] bg-[#fef2f2] dark:bg-[#450a0a]/60 hover:bg-[#fee2e2] dark:hover:bg-[#450a0a]"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           Hapus
@@ -1205,8 +1210,8 @@ export function EditorWorkspace({
                 </div>
 
                 {/* Tambah Foto Pratinjau Baru */}
-                <div className="bg-[#f4f7fc] border border-[#dce7f5] rounded-[2px] p-4 space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#0a1d37]">
+                <div className="clay-inset rounded-2xl p-4 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#0a1d37] dark:text-[#dce8fb]">
                     Tambah Foto Pratinjau Baru
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1250,9 +1255,9 @@ export function EditorWorkspace({
                         />
                         <label
                           aria-label="Unggah foto pratinjau baru"
-                          className="p-2 rounded-[2px] btn-tactile-secondary cursor-pointer shrink-0"
+                          className="p-2.5 rounded-2xl btn-tactile-secondary cursor-pointer shrink-0"
                         >
-                          <ImagePlus className="w-4 h-4 text-[#1d4ed8]" />
+                          <ImagePlus className="w-4 h-4 text-[#1d4ed8] dark:text-[#60a5fa]" />
                           <input
                             type="file"
                             accept="image/*"
@@ -1268,7 +1273,7 @@ export function EditorWorkspace({
                   <button
                     type="button"
                     onClick={handleAddLandingPhoto}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     Tambahkan Foto ke Beranda
@@ -1277,27 +1282,27 @@ export function EditorWorkspace({
               </section>
 
               {/* Pilihan Proyek & Aktivitas yang Tampil di Beranda */}
-              <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-4">
-                <div className="border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+              <section className="clay-card rounded-2xl p-5 space-y-4">
+                <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     Proyek & Aktivitas Pilihan di Beranda
                   </h3>
-                  <p className="text-xs text-[#5d7699] mt-0.5">
+                  <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
                     Centang item yang ingin langsung muncul di halaman depan.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold text-[#1e3a8a]">
+                    <h4 className="text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd]">
                       Proyek Pilihan
                     </h4>
-                    <div className="divide-y divide-[#e4eefb] border border-[#dce7f5] rounded-[2px]">
+                    <div className="divide-y divide-[#dce7f5] dark:divide-[#24385f] border border-[#dce7f5] dark:border-[#24385f] rounded-2xl overflow-hidden">
                       {content.projects.map((proj) => (
                         <label
                           key={proj.id}
-                          className="flex items-center justify-between gap-3 px-3 py-2.5 bg-white hover:bg-[#f8fbff] cursor-pointer"
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white/80 dark:bg-[#13213c] hover:bg-[#eff6ff] dark:hover:bg-[#192847] cursor-pointer transition-colors"
                         >
-                          <span className="text-xs font-medium text-[#0a1d37] truncate">
+                          <span className="text-xs font-semibold text-[#0a1d37] dark:text-[#dce8fb] truncate">
                             {proj.title}
                           </span>
                           <input
@@ -1311,16 +1316,16 @@ export function EditorWorkspace({
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold text-[#1e3a8a]">
+                    <h4 className="text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd]">
                       Dokumentasi & Aktivitas Pilihan
                     </h4>
-                    <div className="divide-y divide-[#e4eefb] border border-[#dce7f5] rounded-[2px]">
+                    <div className="divide-y divide-[#dce7f5] dark:divide-[#24385f] border border-[#dce7f5] dark:border-[#24385f] rounded-2xl overflow-hidden">
                       {content.documentation.map((doc) => (
                         <label
                           key={doc.id}
-                          className="flex items-center justify-between gap-3 px-3 py-2.5 bg-white hover:bg-[#f8fbff] cursor-pointer"
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 bg-white/80 dark:bg-[#13213c] hover:bg-[#eff6ff] dark:hover:bg-[#192847] cursor-pointer transition-colors"
                         >
-                          <span className="text-xs font-medium text-[#0a1d37] truncate">
+                          <span className="text-xs font-semibold text-[#0a1d37] dark:text-[#dce8fb] truncate">
                             {doc.title}
                           </span>
                           <input
@@ -1337,14 +1342,14 @@ export function EditorWorkspace({
               </section>
 
               {/* Bilah Simpan Tetap Beranda */}
-              <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white border-t border-[#d4e1f3] flex flex-wrap items-center justify-between gap-3">
-                <span className="text-xs text-[#456084]">
+              <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white/95 dark:bg-[#101c34]/95 backdrop-blur-md border-t border-[#d4e1f3] dark:border-[#1e3154] flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-[#456084] dark:text-[#9fb7db]">
                   Semua teks dan gambar Beranda ditulis permanen ke Firebase Firestore.
                 </span>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[3px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" />
                   {busy ? 'Menyimpan...' : 'Simpan Halaman Beranda'}
@@ -1356,18 +1361,18 @@ export function EditorWorkspace({
           {/* TAB 2: PROYEK */}
           {activeTab === 'projects' && (
             <div className="space-y-5 pb-20">
-              <div className="bg-white border border-[#d4e1f3] rounded-[3px] p-4 space-y-2.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699]">
+              <div className="clay-card rounded-2xl p-4 space-y-2.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699] dark:text-[#93abd0]">
                   Pilih Proyek untuk Diedit atau Buat Baru
                 </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => selectProjectForEdit('new')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                       selectedProjectId === 'new'
-                        ? 'bg-[#1d4ed8] text-white'
-                        : 'bg-[#f1f6fe] border border-[#dce7f5] text-[#0a1d37]'
+                        ? 'btn-tactile text-white'
+                        : 'btn-tactile-secondary text-[#0a1d37] dark:text-white'
                     }`}
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1378,10 +1383,10 @@ export function EditorWorkspace({
                       key={p.id}
                       type="button"
                       onClick={() => selectProjectForEdit(p.id)}
-                      className={`px-3 py-1.5 rounded-[2px] text-xs font-medium truncate max-w-[220px] ${
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold truncate max-w-[220px] transition-all ${
                         selectedProjectId === p.id
-                          ? 'bg-[#0a1d37] text-white'
-                          : 'bg-white border border-[#dce7f5] text-[#334e73] hover:text-[#0a1d37]'
+                          ? 'bg-[#0a1d37] dark:bg-[#2563eb] text-white shadow-md'
+                          : 'btn-tactile-secondary text-[#334e73] dark:text-[#cbdcf7] hover:text-[#0a1d37] dark:hover:text-white'
                       }`}
                     >
                       {p.title}
@@ -1392,10 +1397,10 @@ export function EditorWorkspace({
 
               <form
                 onSubmit={handleSaveProject}
-                className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5"
+                className="clay-card rounded-2xl p-5 space-y-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     {selectedProjectId === 'new'
                       ? 'Buat Proyek Baru'
                       : `Mengedit Proyek: ${projectDraft.title}`}
@@ -1404,7 +1409,7 @@ export function EditorWorkspace({
                     <button
                       type="button"
                       onClick={() => handleDeleteProject(selectedProjectId)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#b91c1c] bg-[#fef2f2] border border-[#fecaca]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#450a0a]/60 border border-[#fecaca] dark:border-[#7f1d1d]"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       Hapus Proyek
@@ -1489,8 +1494,8 @@ export function EditorWorkspace({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-3 border-t border-[#e4eefb]">
-                  <div className="md:col-span-4 aspect-[16/10] bg-[#f4f7fc] border border-[#dce7f5] rounded-[2px] overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-3 border-t border-[#d4e1f3] dark:border-[#1e3154]">
+                  <div className="md:col-span-4 aspect-[16/10] clay-inset rounded-2xl overflow-hidden">
                     <SmartImage
                       src={projectDraft.thumbnailUrl}
                       alt={projectDraft.title || 'Sampul proyek'}
@@ -1514,7 +1519,7 @@ export function EditorWorkspace({
                         }
                         className={inputClass}
                       />
-                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary cursor-pointer shrink-0">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer shrink-0">
                         <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Unggah</span>
                         <input
@@ -1628,9 +1633,9 @@ export function EditorWorkspace({
                 </div>
 
                 {/* Komponen & Teknologi */}
-                <div className="pt-3 border-t border-[#e4eefb] space-y-2.5">
+                <div className="pt-3 border-t border-[#d4e1f3] dark:border-[#1e3154] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#0a1d37]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#0a1d37] dark:text-[#dce8fb]">
                       Komponen & Teknologi
                     </span>
                     <button
@@ -1644,7 +1649,7 @@ export function EditorWorkspace({
                           ],
                         })
                       }
-                      className="text-xs font-semibold text-[#1d4ed8] hover:underline"
+                      className="text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] hover:underline"
                     >
                       + Tambah Komponen
                     </button>
@@ -1706,9 +1711,9 @@ export function EditorWorkspace({
                 </div>
 
                 {/* Tahapan Proses Pengembangan */}
-                <div className="pt-3 border-t border-[#e4eefb] space-y-2.5">
+                <div className="pt-3 border-t border-[#d4e1f3] dark:border-[#1e3154] space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#0a1d37]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#0a1d37] dark:text-[#dce8fb]">
                       Tahapan Proses Pengembangan
                     </span>
                     <button
@@ -1722,7 +1727,7 @@ export function EditorWorkspace({
                           ],
                         })
                       }
-                      className="text-xs font-semibold text-[#1d4ed8] hover:underline"
+                      className="text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] hover:underline"
                     >
                       + Tambah Tahap
                     </button>
@@ -1785,13 +1790,13 @@ export function EditorWorkspace({
                 </div>
 
                 {/* Galeri & Video */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#e4eefb]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#d4e1f3] dark:border-[#1e3154]">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label htmlFor="proj-gallery" className="text-xs font-semibold text-[#1e3a8a]">
+                      <label htmlFor="proj-gallery" className="text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd]">
                         URL Gambar Galeri (satu per baris)
                       </label>
-                      <label className="text-xs font-semibold text-[#1d4ed8] cursor-pointer hover:underline">
+                      <label className="text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] cursor-pointer hover:underline">
                         + Unggah Gambar
                         <input
                           type="file"
@@ -1862,7 +1867,7 @@ export function EditorWorkspace({
                   />
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0a1d37] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0a1d37] dark:text-[#dce8fb] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={projectDraft.featuredOnLanding}
@@ -1877,11 +1882,11 @@ export function EditorWorkspace({
                   Tampilkan proyek ini di halaman beranda
                 </label>
 
-                <div className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 py-3.5 bg-white border-t border-[#d4e1f3] flex justify-end">
+                <div className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 py-3.5 rounded-b-2xl bg-white/95 dark:bg-[#101c34]/95 backdrop-blur-md border-t border-[#d4e1f3] dark:border-[#1e3154] flex justify-end">
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[3px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" />
                     {busy ? 'Menyimpan...' : 'Simpan Proyek'}
@@ -1894,18 +1899,18 @@ export function EditorWorkspace({
           {/* TAB 3: DOKUMENTASI */}
           {activeTab === 'documentation' && (
             <div className="space-y-5 pb-20">
-              <div className="bg-white border border-[#d4e1f3] rounded-[3px] p-4 space-y-2.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699]">
+              <div className="clay-card rounded-2xl p-4 space-y-2.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699] dark:text-[#93abd0]">
                   Pilih Entri Dokumentasi atau Tambah Baru
                 </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
                     onClick={() => selectDocForEdit('new')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                       selectedDocId === 'new'
-                        ? 'bg-[#1d4ed8] text-white'
-                        : 'bg-[#f1f6fe] border border-[#dce7f5] text-[#0a1d37]'
+                        ? 'btn-tactile text-white'
+                        : 'btn-tactile-secondary text-[#0a1d37] dark:text-white'
                     }`}
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1916,10 +1921,10 @@ export function EditorWorkspace({
                       key={doc.id}
                       type="button"
                       onClick={() => selectDocForEdit(doc.id)}
-                      className={`px-3 py-1.5 rounded-[2px] text-xs font-medium truncate max-w-[220px] ${
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold truncate max-w-[220px] transition-all ${
                         selectedDocId === doc.id
-                          ? 'bg-[#0a1d37] text-white'
-                          : 'bg-white border border-[#dce7f5] text-[#334e73] hover:text-[#0a1d37]'
+                          ? 'bg-[#0a1d37] dark:bg-[#2563eb] text-white shadow-md'
+                          : 'btn-tactile-secondary text-[#334e73] dark:text-[#cbdcf7] hover:text-[#0a1d37] dark:hover:text-white'
                       }`}
                     >
                       {doc.title}
@@ -1930,10 +1935,10 @@ export function EditorWorkspace({
 
               <form
                 onSubmit={handleSaveDoc}
-                className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5"
+                className="clay-card rounded-2xl p-5 space-y-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4eefb] pb-3">
-                  <h3 className="text-base font-bold text-[#0a1d37]">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+                  <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                     {selectedDocId === 'new'
                       ? 'Tambah Entri Dokumentasi'
                       : `Mengedit Dokumentasi: ${docDraft.title}`}
@@ -1942,7 +1947,7 @@ export function EditorWorkspace({
                     <button
                       type="button"
                       onClick={() => handleDeleteDoc(selectedDocId)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#b91c1c] bg-[#fef2f2] border border-[#fecaca]"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#450a0a]/60 border border-[#fecaca] dark:border-[#7f1d1d]"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       Hapus Entri
@@ -2026,8 +2031,8 @@ export function EditorWorkspace({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-3 border-t border-[#e4eefb]">
-                  <div className="md:col-span-4 aspect-[16/10] bg-[#f4f7fc] border border-[#dce7f5] rounded-[2px] overflow-hidden">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-3 border-t border-[#d4e1f3] dark:border-[#1e3154]">
+                  <div className="md:col-span-4 aspect-[16/10] clay-inset rounded-2xl overflow-hidden">
                     <SmartImage
                       src={docDraft.imageUrl}
                       alt={docDraft.title || 'Sampul dokumentasi'}
@@ -2048,7 +2053,7 @@ export function EditorWorkspace({
                         }
                         className={inputClass}
                       />
-                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary cursor-pointer shrink-0">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer shrink-0">
                         <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Unggah Foto</span>
                         <input
@@ -2110,7 +2115,7 @@ export function EditorWorkspace({
                   />
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#0a1d37] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0a1d37] dark:text-[#dce8fb] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={docDraft.featuredOnLanding}
@@ -2125,11 +2130,11 @@ export function EditorWorkspace({
                   Tampilkan di halaman beranda
                 </label>
 
-                <div className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 py-3.5 bg-white border-t border-[#d4e1f3] flex justify-end">
+                <div className="sticky bottom-0 z-10 -mx-5 -mb-5 px-5 py-3.5 rounded-b-2xl bg-white/95 dark:bg-[#101c34]/95 backdrop-blur-md border-t border-[#d4e1f3] dark:border-[#1e3154] flex justify-end">
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[3px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" />
                     {busy ? 'Menyimpan...' : 'Simpan Dokumentasi'}

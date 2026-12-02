@@ -6,7 +6,7 @@
     <title>VECTOR — Vidatra Engineering, Coding, Technology of Robotics</title>
     <meta
       name="description"
-      content="Pusat digital resmi VECTOR (Vidatra Engineering, Coding, Technology of Robotics), menampilkan karya rekayasa, pemrograman, inovasi IoT, dan robotika siswa."
+      content="Pusat digital resmi VECTOR (Vidatra Engineering, Coding, Technology of Robotics) SMA YPVDP, menampilkan karya rekayasa, pemrograman, inovasi IoT, dan robotika siswa."
     />
     <meta
       property="og:title"
@@ -14,14 +14,32 @@
     />
     <meta
       property="og:description"
-      content="Pusat digital resmi VECTOR (Vidatra Engineering, Coding, Technology of Robotics), menampilkan karya rekayasa, pemrograman, inovasi IoT, dan robotika siswa."
+      content="Pusat digital resmi VECTOR (Vidatra Engineering, Coding, Technology of Robotics) SMA YPVDP, menampilkan karya rekayasa, pemrograman, inovasi IoT, dan robotika siswa."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('vector_theme_preference');
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var useDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+          if (useDark) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {
+          // Ignore storage/matchMedia issues
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>

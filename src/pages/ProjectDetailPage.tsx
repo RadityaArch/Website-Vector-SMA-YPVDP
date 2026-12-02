@@ -19,24 +19,26 @@ export function ProjectDetailPage({
 }: ProjectDetailPageProps) {
   if (!project) {
     return (
-      <div className="max-w-[900px] mx-auto px-4 sm:px-6 py-20 text-center space-y-4">
-        <h1 className="text-2xl font-bold text-[#0a1d37]">
-          Proyek Tidak Ditemukan
-        </h1>
-        <p className="text-sm text-[#456084]">
-          Proyek yang diminta tidak ditemukan atau mungkin telah dihapus.
-        </p>
-        <a
-          href="/projects"
-          onClick={(e) => {
-            e.preventDefault();
-            onNavigate('/projects');
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[2px] text-xs font-semibold text-white btn-tactile"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Kembali ke Daftar Proyek
-        </a>
+      <div className="max-w-[900px] mx-auto px-4 sm:px-6 py-20">
+        <div className="clay-card rounded-2xl p-10 text-center space-y-4">
+          <h1 className="text-2xl font-bold text-[#111827] dark:text-[#f2efe4]">
+            Proyek Tidak Ditemukan
+          </h1>
+          <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
+            Proyek yang diminta tidak ditemukan atau mungkin telah dihapus.
+          </p>
+          <a
+            href="/projects"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigate('/projects');
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            Kembali ke Daftar Proyek
+          </a>
+        </div>
       </div>
     );
   }
@@ -44,7 +46,7 @@ export function ProjectDetailPage({
   const embedUrl = project.videoUrl ? getYouTubeEmbedUrl(project.videoUrl) : null;
 
   return (
-    <article className="max-w-[1100px] mx-auto px-4 sm:px-6 py-10 space-y-12">
+    <article className="max-w-[1100px] mx-auto px-4 sm:px-6 py-10 space-y-10">
       <div className="flex items-center justify-between gap-4">
         <a
           href="/projects"
@@ -52,7 +54,7 @@ export function ProjectDetailPage({
             e.preventDefault();
             onNavigate('/projects');
           }}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1d4ed8] hover:underline"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-[#2563eb] dark:text-[#93c5fd] btn-tactile-secondary"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>Kembali ke Semua Proyek</span>
@@ -61,7 +63,7 @@ export function ProjectDetailPage({
           <button
             type="button"
             onClick={() => onOpenEditor('projects')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[2px] text-xs font-semibold text-[#1d4ed8] bg-[#ebf2fc] border border-[#c8d7ec] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#2563eb] dark:text-[#93c5fd] btn-tactile-secondary whitespace-nowrap shrink-0"
           >
             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
             Edit Proyek
@@ -70,55 +72,62 @@ export function ProjectDetailPage({
       </div>
 
       {/* Header + Visual Utama */}
-      <header className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-6 space-y-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#5d7699]">
-            <span className="font-semibold text-[#1d4ed8]">
-              {formatProjectCategory(project.category)}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{project.status}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-serif tabular-nums">{project.year}</span>
+      <header className="clay-card rounded-2xl p-6 sm:p-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-4">
+            <div className="w-16 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#566782] dark:text-[#9aa8c4]">
+              <span className="font-bold text-[#2563eb] dark:text-[#60a5fa]">
+                {formatProjectCategory(project.category)}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{project.status}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-serif tabular-nums">{project.year}</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111827] dark:text-[#f2efe4] leading-tight">
+              {project.title}
+            </h1>
+            <p className="text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+              {project.overview || project.shortDescription}
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0a1d37] leading-tight">
-            {project.title}
-          </h1>
-          <p className="text-base text-[#456084] leading-relaxed">
-            {project.overview || project.shortDescription}
-          </p>
-        </div>
 
-        <div className="lg:col-span-6">
-          <div className="rounded-[3px] p-1.5 bezel-recessed">
-            <div className="aspect-[4/3] rounded-[2px] overflow-hidden bg-white border border-[#d4e1f3]">
-              <SmartImage
-                src={project.thumbnailUrl}
-                alt={project.title}
-                className="w-full h-full object-cover"
-              />
+          <div className="lg:col-span-6">
+            <div className="rounded-2xl p-2 clay-inset">
+              <div className="aspect-[4/3] rounded-xl overflow-hidden bg-white dark:bg-[#0f1422]">
+                <SmartImage
+                  src={project.thumbnailUrl}
+                  alt={project.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
           </div>
         </div>
       </header>
 
       {/* Rumusan Masalah & Tujuan */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 border-t border-[#d4e1f3] pt-10">
-        <div className="lg:col-span-6 space-y-3">
-          <h2 className="text-xl font-bold text-[#0a1d37]">Rumusan Masalah</h2>
-          <p className="text-sm sm:text-base text-[#456084] leading-relaxed">
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="clay-card rounded-2xl p-6 sm:p-8 space-y-3">
+          <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
+            Rumusan Masalah
+          </h2>
+          <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
             {project.problemStatement ||
               'Dirancang untuk menyelesaikan tantangan rekayasa praktis melalui perangkat keras modular dan perancangan firmware yang terstruktur.'}
           </p>
         </div>
 
-        <div className="lg:col-span-6 space-y-3">
-          <h2 className="text-xl font-bold text-[#0a1d37]">Tujuan</h2>
+        <div className="clay-card rounded-2xl p-6 sm:p-8 space-y-3">
+          <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
+            Tujuan
+          </h2>
           {project.objectives.length > 0 ? (
-            <ul className="space-y-2.5 text-sm sm:text-base text-[#456084]">
+            <ul className="space-y-2.5 text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4]">
               {project.objectives.map((obj, idx) => (
                 <li key={idx} className="flex items-start gap-3">
-                  <span className="font-serif text-sm font-bold text-[#1d4ed8] mt-0.5 tabular-nums">
+                  <span className="font-serif text-sm font-bold text-[#2563eb] dark:text-[#60a5fa] mt-0.5 tabular-nums">
                     {String(idx + 1).padStart(2, '0')}.
                   </span>
                   <span className="leading-relaxed">{obj}</span>
@@ -126,7 +135,7 @@ export function ProjectDetailPage({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[#5d7699]">
+            <p className="text-sm text-[#566782] dark:text-[#9aa8c4]">
               Membangun prototipe rekayasa yang terdokumentasi dan teruji.
             </p>
           )}
@@ -134,66 +143,70 @@ export function ProjectDetailPage({
       </section>
 
       {/* Cara Kerja Proyek */}
-      <section className="surface-elevated rounded-[3px] p-6 sm:p-8 space-y-3">
-        <h2 className="text-xl font-bold text-[#0a1d37]">Cara Kerja Proyek</h2>
-        <p className="text-sm sm:text-base text-[#456084] leading-relaxed max-w-3xl">
+      <section className="clay-card rounded-2xl p-6 sm:p-8 space-y-3">
+        <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
+          Cara Kerja Proyek
+        </h2>
+        <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed max-w-3xl">
           {project.howItWorks || project.shortDescription}
         </p>
       </section>
 
       {/* Komponen & Teknologi + Proses Pengembangan */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-6 space-y-4">
-          <h2 className="text-xl font-bold text-[#0a1d37]">
+          <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
             Komponen & Teknologi yang Digunakan
           </h2>
           {project.components.length > 0 ? (
-            <div className="surface-elevated rounded-[3px] overflow-hidden">
+            <div className="clay-card rounded-2xl overflow-hidden">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#d4e1f3] bg-[#f6f9fe] text-xs font-semibold text-[#456084]">
-                    <th className="py-3 px-4">Komponen / Teknologi</th>
-                    <th className="py-3 px-4">Fungsi</th>
+                  <tr className="border-b border-[#dde3ec] dark:border-[#242e47] bg-[#eef2f8] dark:bg-[#192136] text-xs font-bold text-[#4b5c78] dark:text-[#9aa8c4]">
+                    <th className="py-3.5 px-5">Komponen / Teknologi</th>
+                    <th className="py-3.5 px-5">Fungsi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e8f0fb] text-sm">
+                <tbody className="divide-y divide-[#dde3ec] dark:divide-[#242e47] text-sm">
                   {project.components.map((comp, idx) => (
                     <tr key={idx}>
-                      <td className="py-3 px-4 font-semibold text-[#0a1d37]">
+                      <td className="py-3.5 px-5 font-semibold text-[#111827] dark:text-[#f2efe4]">
                         {comp.name}
                       </td>
-                      <td className="py-3 px-4 text-[#456084]">{comp.role}</td>
+                      <td className="py-3.5 px-5 text-[#4b5c78] dark:text-[#9aa8c4]">
+                        {comp.role}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <p className="text-sm text-[#5d7699]">
+            <p className="text-sm text-[#566782] dark:text-[#9aa8c4]">
               Daftar komponen sedang dalam tahap dokumentasi.
             </p>
           )}
         </div>
 
         <div className="lg:col-span-6 space-y-4">
-          <h2 className="text-xl font-bold text-[#0a1d37]">
+          <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
             Proses Pengembangan
           </h2>
           {project.developmentProcess.length > 0 ? (
-            <div className="surface-elevated rounded-[3px] divide-y divide-[#e8f0fb]">
+            <div className="clay-card rounded-2xl divide-y divide-[#dde3ec] dark:divide-[#242e47]">
               {project.developmentProcess.map((proc, idx) => (
-                <div key={idx} className="p-4 space-y-1">
-                  <h3 className="text-sm font-bold text-[#1d4ed8]">
+                <div key={idx} className="p-5 space-y-1">
+                  <h3 className="text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
                     {proc.step}
                   </h3>
-                  <p className="text-sm text-[#456084] leading-relaxed">
+                  <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
                     {proc.detail}
                   </p>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-[#5d7699]">
+            <p className="text-sm text-[#566782] dark:text-[#9aa8c4]">
               Pembuatan prototipe bertahap dan pengujian di meja lab.
             </p>
           )}
@@ -202,13 +215,13 @@ export function ProjectDetailPage({
 
       {/* Galeri & Video */}
       {(project.galleryImages.length > 0 || embedUrl || project.videoUrl) && (
-        <section className="space-y-5 border-t border-[#d4e1f3] pt-10">
-          <h2 className="text-xl font-bold text-[#0a1d37]">
+        <section className="space-y-5 pt-4">
+          <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
             Media & Galeri Proyek
           </h2>
 
           {embedUrl && (
-            <div className="aspect-video rounded-[3px] overflow-hidden border border-[#d4e1f3] bg-[#0a1d37]">
+            <div className="aspect-video rounded-2xl overflow-hidden clay-card bg-[#0a0d16]">
               <iframe
                 src={embedUrl}
                 title={`Video ${project.title}`}
@@ -224,24 +237,26 @@ export function ProjectDetailPage({
               href={project.videoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-[#111827] dark:text-[#f2efe4] btn-tactile-secondary"
             >
               Tonton Video Proyek
             </a>
           )}
 
           {project.galleryImages.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {project.galleryImages.map((img, idx) => (
                 <div
                   key={idx}
-                  className="aspect-[4/3] rounded-[3px] overflow-hidden border border-[#d4e1f3] bg-white"
+                  className="clay-card rounded-2xl p-2.5"
                 >
-                  <SmartImage
-                    src={img}
-                    alt={`${project.title} galeri ${idx + 1}`}
-                    className="w-full h-full object-cover"
-                  />
+                  <div className="aspect-[4/3] rounded-xl overflow-hidden clay-inset">
+                    <SmartImage
+                      src={img}
+                      alt={`${project.title} galeri ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -250,9 +265,12 @@ export function ProjectDetailPage({
       )}
 
       {/* Hasil & Capaian */}
-      <section className="rounded-[3px] bg-[#ebf2fc] border border-[#c8d7ec] p-6 sm:p-8 space-y-2">
-        <h2 className="text-xl font-bold text-[#0a1d37]">Hasil & Capaian</h2>
-        <p className="text-sm sm:text-base text-[#2b4568] leading-relaxed max-w-3xl">
+      <section className="clay-soft rounded-2xl p-6 sm:p-8 space-y-3">
+        <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+        <h2 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
+          Hasil & Capaian
+        </h2>
+        <p className="text-sm sm:text-base text-[#3f506b] dark:text-[#cbd5e6] leading-relaxed max-w-3xl">
           {project.resultsOutcomes ||
             'Berhasil mendemonstrasikan tujuan fungsional utama selama pengujian anggota di laboratorium.'}
         </p>

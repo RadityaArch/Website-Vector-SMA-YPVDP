@@ -25,6 +25,12 @@ import { Navbar, type RoutePath } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { PinAuthModal } from './components/PinAuthModal.tsx';
 import { EditorWorkspace, type EditorTab } from './components/EditorWorkspace.tsx';
+import {
+  resolveInitialTheme,
+  THEME_STORAGE_KEY,
+  toggleThemeMode,
+  type ThemeMode,
+} from './utils/theme.ts';
 import { HomePage } from './pages/HomePage.tsx';
 import { ProjectsPage } from './pages/ProjectsPage.tsx';
 import { ProjectDetailPage } from './pages/ProjectDetailPage.tsx';
@@ -61,10 +67,54 @@ export default function App() {
 
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    } catch {
+      stored = null;
+    }
+    const systemDark =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+    return resolveInitialTheme(stored, systemDark);
+  });
 
   const isGoogleAdmin = Boolean(
     firebaseUser?.emailVerified && isAdminEmail(firebaseUser?.email)
   );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const handleSystemChange = (event: MediaQueryListEvent) => {
+      try {
+        const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (stored === 'light' || stored === 'dark') return;
+      } catch {
+        // Ignore storage read errors
+      }
+      setTheme(event.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', handleSystemChange);
+    return () => mq.removeEventListener('change', handleSystemChange);
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => {
+      const next = toggleThemeMode(prev);
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage write errors
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     void testConnection();
@@ -235,12 +285,17 @@ export default function App() {
       : undefined;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f6f9fe] text-[#0a1d37]">
-      <Navbar currentPage={route.page} onNavigate={navigate} />
+    <div className="min-h-screen flex flex-col bg-[#eaeff5] dark:bg-[#0a0d16] text-[#111827] dark:text-[#f2efe4] transition-colors duration-200">
+      <Navbar
+        currentPage={route.page}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
+        onNavigate={navigate}
+      />
 
       {isEditor && (
-        <div className="bg-[#0a1d37] text-white border-b border-[#1e3a8a]">
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="px-4 sm:px-6 pt-1">
+          <div className="max-w-[1200px] mx-auto bg-[#0f213d] dark:bg-[#13213e] text-white border border-[#2c4a82] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">
             <span className="font-semibold text-[#93c5fd]">
               Mode Editor Aktif —{' '}
               {isGoogleAdmin
@@ -251,7 +306,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleOpenEditorTab('landing')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[2px] bg-[#1d4ed8] hover:bg-[#2563eb] font-semibold text-white transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] font-semibold text-white transition-colors"
               >
                 <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Buka Panel Editor
@@ -259,7 +314,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="px-3 py-1 rounded-[2px] bg-white/10 hover:bg-white/20 font-medium text-white transition-colors"
+                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-medium text-white transition-colors"
               >
                 Keluar Editor
               </button>
@@ -271,26 +326,30 @@ export default function App() {
       <main className="flex-1">
         {loading && (
           <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 text-center space-y-3">
-            <div className="w-8 h-8 mx-auto rounded-[2px] border-2 border-[#1d4ed8] border-t-transparent animate-spin" />
-            <p className="text-sm font-medium text-[#456084]">
+            <div className="w-9 h-9 mx-auto rounded-full border-3 border-[#2563eb] border-t-transparent animate-spin" />
+            <p className="text-sm font-semibold text-[#476085] dark:text-[#9eb3d6]">
               Memuat pusat digital VECTOR...
             </p>
           </div>
         )}
 
         {!loading && loadError && (
-          <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-4">
-            <h1 className="text-xl font-bold text-[#0a1d37]">
-              Gagal Memuat Konten
-            </h1>
-            <p className="text-sm text-[#456084]">{loadError}</p>
-            <button
-              type="button"
-              onClick={() => void loadFallbackFetch()}
-              className="px-4 py-2.5 rounded-[3px] text-xs font-semibold text-white btn-tactile"
-            >
-              Coba Lagi
-            </button>
+          <div className="max-w-lg mx-auto px-4 py-20">
+            <div className="clay-card rounded-2xl p-8 text-center space-y-4">
+              <h1 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
+                Gagal Memuat Konten
+              </h1>
+              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
+                {loadError}
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadFallbackFetch()}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile"
+              >
+                Coba Lagi
+              </button>
+            </div>
           </div>
         )}
 
@@ -356,10 +415,10 @@ export default function App() {
         onClick={handlePencilClick}
         aria-label={isEditor ? 'Buka Ruang Editor' : 'Buka Mode Editor'}
         title={isEditor ? 'Buka Ruang Editor' : 'Mode Editor'}
-        className={`fixed bottom-5 right-5 z-40 w-11 h-11 rounded-[3px] flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d4ed8] ${
+        className={`fixed bottom-4 right-4 z-40 w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb] ${
           isEditor
             ? 'btn-tactile text-white'
-            : 'btn-tactile-secondary text-[#334e73] hover:text-[#1d4ed8]'
+            : 'btn-tactile-secondary text-[#4b5c78] dark:text-[#9aa8c4] hover:text-[#1d4ed8] dark:hover:text-[#33c7f2]'
         }`}
       >
         <Pencil className="w-4 h-4" aria-hidden="true" />

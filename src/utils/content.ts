@@ -6,9 +6,9 @@ import type {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   landing: {
-    heroKicker: 'Vidatra Engineering, Coding, Technology of Robotics',
-    heroImageUrl: '/images/hero-vector-lab.svg',
-    heroHeadline: 'Merancang Masa Depan Lewat Kode, Rangkaian, dan Robotika.',
+    heroKicker: 'SMA YPVDP · Vidatra Engineering, Coding, Technology of Robotics',
+    heroImageUrl: '/src/assets/images/hero_vector_robotics_workshop_1796231292950.jpg',
+    heroHeadline: 'VECTOR',
     heroSubheadline:
       'VECTOR (Vidatra Engineering, Coding, Technology of Robotics) adalah organisasi ekstrakurikuler siswa yang menumbuhkan keterampilan praktis di bidang elektronika, mikrokontroler ESP32, sistem IoT, dan robotika otonom.',
     introSectionTitle: 'Dari Rangkaian Pertama Menuju Prototipe Nyata.',

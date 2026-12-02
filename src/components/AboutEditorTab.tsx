@@ -24,8 +24,9 @@ const OLED_PATTERN_OPTIONS: { value: OledPatternType; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full px-3 py-2 rounded-[2px] border border-[#bfd1ea] bg-white text-sm text-[#0a1d37] focus:border-[#1d4ed8] focus:outline-none';
-const labelClass = 'block text-xs font-semibold text-[#1e3a8a] mb-1.5';
+  'w-full px-3.5 py-2.5 rounded-xl clay-inset text-sm text-[#111827] dark:text-[#f2efe4] placeholder:text-[#6e85a6] dark:placeholder:text-[#7c94b8] focus:border-[#2563eb] dark:focus:border-[#60a5fa] focus:outline-none';
+const labelClass =
+  'block text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd] mb-1.5';
 
 export function AboutEditorTab({
   initialAbout,
@@ -70,11 +71,11 @@ export function AboutEditorTab({
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-20">
       {/* Navigasi Sub-Bagian Halaman Tentang */}
-      <div className="bg-white border border-[#d4e1f3] rounded-[3px] p-3">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699] mb-2">
+      <div className="clay-card rounded-2xl p-4">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699] dark:text-[#93abd0] mb-2.5">
           Filter Bagian Halaman Tentang
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {(
             [
               { id: 'all', label: 'Semua Bagian' },
@@ -89,10 +90,10 @@ export function AboutEditorTab({
               key={item.id}
               type="button"
               onClick={() => setSection(item.id)}
-              className={`px-3 py-1.5 rounded-[2px] text-xs font-semibold transition-colors ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 section === item.id
-                  ? 'bg-[#0a1d37] text-white'
-                  : 'bg-[#f1f6fe] text-[#334e73] border border-[#dce7f5] hover:text-[#0a1d37]'
+                  ? 'btn-tactile text-white'
+                  : 'btn-tactile-secondary text-[#334e73] dark:text-[#cbdcf7] hover:text-[#0a1d37] dark:hover:text-white'
               }`}
             >
               {item.label}
@@ -103,12 +104,12 @@ export function AboutEditorTab({
 
       {/* A. Profil & Identitas Organisasi + Footer */}
       {showSection('profile') && (
-        <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5">
-          <div className="border-b border-[#e4eefb] pb-3">
-            <h3 className="text-base font-bold text-[#0a1d37]">
+        <section className="clay-card rounded-2xl p-5 space-y-5">
+          <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+            <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
               A. Profil Organisasi & Deskripsi Footer
             </h3>
-            <p className="text-xs text-[#5d7699] mt-0.5">
+            <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
               Mengatur identitas resmi VECTOR di halaman Tentang sekaligus nama,
               ketua, deskripsi, dan tautan PDF pada footer situs.
             </p>
@@ -159,7 +160,7 @@ export function AboutEditorTab({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#e4eefb] grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="pt-4 border-t border-[#d4e1f3] dark:border-[#1e3154] grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="about-charter-label" className={labelClass}>
                 Label Kartu Identitas
@@ -248,13 +249,13 @@ export function AboutEditorTab({
 
       {/* B. Peluang & Contoh Proyek */}
       {showSection('possibilities') && (
-        <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4eefb] pb-3">
+        <section className="clay-card rounded-2xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <div>
-              <h3 className="text-base font-bold text-[#0a1d37]">
+              <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                 B. Peluang & Contoh Proyek ({draft.possibilities.length})
               </h3>
-              <p className="text-xs text-[#5d7699] mt-0.5">
+              <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
                 Daftar contoh eksplorasi proyek bagi anggota baru VECTOR.
               </p>
             </div>
@@ -275,18 +276,18 @@ export function AboutEditorTab({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Peluang
             </button>
           </div>
 
-          <div className="divide-y divide-[#e4eefb]">
+          <div className="divide-y divide-[#d4e1f3] dark:divide-[#1e3154]">
             {draft.possibilities.map((item, idx) => (
               <div key={item.id} className="py-5 first:pt-1 last:pb-1 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8] dark:text-[#60a5fa]">
                     Contoh Proyek #{idx + 1}
                   </span>
                   <button
@@ -299,7 +300,7 @@ export function AboutEditorTab({
                         ),
                       })
                     }
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] hover:bg-[#fef2f2] dark:hover:bg-[#450a0a]/60"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     Hapus
@@ -388,13 +389,13 @@ export function AboutEditorTab({
 
       {/* C. Peta Jalan Belajar */}
       {showSection('roadmap') && (
-        <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4eefb] pb-3">
+        <section className="clay-card rounded-2xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <div>
-              <h3 className="text-base font-bold text-[#0a1d37]">
+              <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                 C. Peta Jalan Belajar ({draft.roadmapStages.length} Tahap)
               </h3>
-              <p className="text-xs text-[#5d7699] mt-0.5">
+              <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
                 Urutan materi pembelajaran terstruktur dari dasar hingga produk.
               </p>
             </div>
@@ -418,18 +419,18 @@ export function AboutEditorTab({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Tahap
             </button>
           </div>
 
-          <div className="divide-y divide-[#e4eefb]">
+          <div className="divide-y divide-[#d4e1f3] dark:divide-[#1e3154]">
             {draft.roadmapStages.map((stage, idx) => (
               <div key={idx} className="py-5 first:pt-1 last:pb-1 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8] dark:text-[#60a5fa]">
                     Tahap {stage.stage}
                   </span>
                   <button
@@ -442,7 +443,7 @@ export function AboutEditorTab({
                         ),
                       })
                     }
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] hover:bg-[#fef2f2] dark:hover:bg-[#450a0a]/60"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     Hapus
@@ -550,12 +551,12 @@ export function AboutEditorTab({
 
       {/* D. Proyek Pertama: Gantungan Kunci OLED 0,96" */}
       {showSection('oled') && (
-        <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5">
-          <div className="border-b border-[#e4eefb] pb-3">
-            <h3 className="text-base font-bold text-[#0a1d37]">
+        <section className="clay-card rounded-2xl p-5 space-y-5">
+          <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
+            <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
               D. Proyek Pertama: Gantungan Kunci OLED 0,96 Inci
             </h3>
-            <p className="text-xs text-[#5d7699] mt-0.5">
+            <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
               Mengatur deskripsi dan pola grafis piksel (non-teks) pada
               simulator layar OLED.
             </p>
@@ -607,13 +608,13 @@ export function AboutEditorTab({
             />
           </div>
 
-          <div className="pt-4 border-t border-[#e4eefb] space-y-3">
+          <div className="pt-4 border-t border-[#d4e1f3] dark:border-[#1e3154] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#0a1d37]">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#0a1d37] dark:text-[#dce8fb]">
                   Daftar Mode Grafis Layar OLED ({draft.oledScreens.length})
                 </h4>
-                <p className="text-xs text-[#5d7699]">
+                <p className="text-xs text-[#5d7699] dark:text-[#93abd0]">
                   Setiap mode menampilkan animasi grafis piksel murni tanpa
                   teks di layar OLED.
                 </p>
@@ -632,20 +633,20 @@ export function AboutEditorTab({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Tambah Mode OLED
               </button>
             </div>
 
-            <div className="divide-y divide-[#e4eefb] border border-[#dce7f5] rounded-[2px]">
+            <div className="space-y-3">
               {draft.oledScreens.map((screen, idx) => (
                 <div
                   key={idx}
-                  className="p-3 bg-[#f8fbff] grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
+                  className="p-3.5 rounded-xl bg-[#f7faff] dark:bg-[#13213c] border border-[#dce7f5] dark:border-[#24385f] grid grid-cols-1 md:grid-cols-12 gap-3 items-center"
                 >
-                  <div className="md:col-span-3 bg-[#091529] border border-[#1e3a8a] rounded-[2px] p-2">
+                  <div className="md:col-span-3 bg-[#091529] border border-[#1e3a8a] rounded-2xl p-2">
                     <OledPixelDisplay pattern={screen.pattern} />
                   </div>
                   <div className="md:col-span-4">
@@ -707,7 +708,7 @@ export function AboutEditorTab({
                         })
                       }
                       aria-label={`Hapus mode OLED ${screen.label}`}
-                      className="p-2 rounded-[2px] text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-40"
+                      className="p-2 rounded-lg text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-40"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -721,13 +722,13 @@ export function AboutEditorTab({
 
       {/* E. Program Kerja Tahunan */}
       {showSection('programs') && (
-        <section className="bg-white border border-[#d4e1f3] rounded-[3px] p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e4eefb] pb-3">
+        <section className="clay-card rounded-2xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <div>
-              <h3 className="text-base font-bold text-[#0a1d37]">
+              <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
                 E. Program Kerja Tahunan ({draft.workPrograms.length})
               </h3>
-              <p className="text-xs text-[#5d7699] mt-0.5">
+              <p className="text-xs text-[#5d7699] dark:text-[#93abd0] mt-0.5">
                 Daftar agenda kerja resmi VECTOR beserta tautan dokumen PDF.
               </p>
             </div>
@@ -752,7 +753,7 @@ export function AboutEditorTab({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold text-[#0a1d37] btn-tactile-secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Program
@@ -774,11 +775,11 @@ export function AboutEditorTab({
             />
           </div>
 
-          <div className="divide-y divide-[#e4eefb]">
+          <div className="divide-y divide-[#d4e1f3] dark:divide-[#1e3154]">
             {draft.workPrograms.map((prog, idx) => (
               <div key={idx} className="py-5 first:pt-1 last:pb-1 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#1d4ed8] dark:text-[#60a5fa]">
                     Program Kerja {prog.number}
                   </span>
                   <button
@@ -791,7 +792,7 @@ export function AboutEditorTab({
                         ),
                       })
                     }
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] hover:bg-[#fef2f2] dark:hover:bg-[#450a0a]/60"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     Hapus
@@ -916,15 +917,15 @@ export function AboutEditorTab({
       )}
 
       {/* Bilah Simpan Tetap */}
-      <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white border-t border-[#d4e1f3] flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-[#456084]">
+      <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white/95 dark:bg-[#101c34]/95 backdrop-blur-md border-t border-[#d4e1f3] dark:border-[#1e3154] flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs text-[#456084] dark:text-[#9fb7db]">
           Perubahan ditulis permanen ke Firebase Firestore dan diperbarui
           untuk semua pengunjung.
         </span>
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[3px] text-xs font-semibold text-white btn-tactile disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
         >
           <Save className="w-3.5 h-3.5" aria-hidden="true" />
           {busy ? 'Menyimpan...' : 'Simpan Halaman Tentang'}
