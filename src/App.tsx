@@ -21,7 +21,9 @@ import {
   isAdminEmail,
   subscribeSiteContent,
 } from './utils/firestoreContent.ts';
+import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './utils/content.ts';
 import { formatReadableClientError } from './utils/media.ts';
+import { resolveRouteSeo } from './utils/seo.ts';
 import { Navbar, type RoutePath } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { PinAuthModal } from './components/PinAuthModal.tsx';
@@ -57,8 +59,10 @@ export default function App() {
   const [route, setRoute] = useState<RoutePath>(() =>
     parseRoute(window.location.pathname)
   );
-  const [content, setContent] = useState<SiteContent | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [content, setContent] = useState<SiteContent>(() =>
+    normalizeSiteContent(DEFAULT_SITE_CONTENT)
+  );
+  const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
 
   const [isEditor, setIsEditor] = useState(false);
@@ -148,16 +152,15 @@ export default function App() {
   useEffect(() => {
     if (!authReady) return;
     let cancelled = false;
-    setLoading(true);
-    setLoadError('');
     const unsub = subscribeSiteContent(
       (nextContent) => {
         if (cancelled) return;
         syncCachedSiteContent(nextContent);
         setContent(nextContent);
+        setLoadError('');
         setLoading(false);
       },
-      (err) => {
+      () => {
         void fetchSiteContentFromApi()
           .then((fallbackContent) => {
             if (cancelled) return;
@@ -167,9 +170,10 @@ export default function App() {
             setLoading(false);
           })
           .catch(() => {
-            if (cancelled) return;
-            setLoadError(err.message);
-            setLoading(false);
+            // Keep baseline hydrated content so crawlers and offline visitors still see the site
+            if (!cancelled) {
+              setLoading(false);
+            }
           });
       }
     );
@@ -294,6 +298,61 @@ export default function App() {
           (p) => p.slug === route.slug || p.id === route.slug
         )
       : undefined;
+
+  useEffect(() => {
+    const seo = resolveRouteSeo(
+      route,
+      content,
+      activeProject,
+      typeof window !== 'undefined' ? window.location.origin : undefined
+    );
+    document.title = seo.title;
+
+    const upsertMeta = (
+      attr: 'name' | 'property',
+      key: string,
+      value: string
+    ) => {
+      let el = document.querySelector<HTMLMetaElement>(
+        `meta[${attr}="${key}"]`
+      );
+      if (!el) {
+        el = document.createElement('meta');
+        el.setAttribute(attr, key);
+        document.head.appendChild(el);
+      }
+      el.setAttribute('content', value);
+    };
+
+    upsertMeta('name', 'description', seo.description);
+    upsertMeta('property', 'og:title', seo.title);
+    upsertMeta('property', 'og:description', seo.description);
+    upsertMeta('property', 'og:type', seo.ogType);
+    upsertMeta('property', 'og:url', seo.canonicalUrl);
+    upsertMeta('property', 'og:image', seo.ogImageUrl);
+    upsertMeta('name', 'twitter:title', seo.title);
+    upsertMeta('name', 'twitter:description', seo.description);
+    upsertMeta('name', 'twitter:image', seo.ogImageUrl);
+
+    let canonicalEl = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]'
+    );
+    if (!canonicalEl) {
+      canonicalEl = document.createElement('link');
+      canonicalEl.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalEl);
+    }
+    canonicalEl.setAttribute('href', seo.canonicalUrl);
+
+    let jsonLdEl = document.getElementById('vector-jsonld');
+    if (!jsonLdEl) {
+      jsonLdEl = document.createElement('script');
+      jsonLdEl.id = 'vector-jsonld';
+      jsonLdEl.setAttribute('type', 'application/ld+json');
+      document.head.appendChild(jsonLdEl);
+    }
+    jsonLdEl.textContent = JSON.stringify(seo.structuredData);
+  }, [route, content, activeProject]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#e5ebf3] dark:bg-[#111724] text-[#0b1322] dark:text-[#f8fafc] transition-colors duration-200">
