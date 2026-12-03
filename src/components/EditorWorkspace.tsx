@@ -37,6 +37,7 @@ import {
 } from '../utils/api.ts';
 import { ADMIN_EMAILS } from '../utils/firestoreContent.ts';
 import { formatDocCategory, formatProjectCategory } from '../utils/labels.ts';
+import { formatReadableClientError } from '../utils/media.ts';
 import { AboutEditorTab } from './AboutEditorTab.tsx';
 import { SmartImage } from './SmartImage.tsx';
 
@@ -127,6 +128,7 @@ export function EditorWorkspace({
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [readOnlyStorage, setReadOnlyStorage] = useState(false);
 
   const [landingDraft, setLandingDraft] = useState<LandingConfig>(() =>
@@ -190,7 +192,7 @@ export function EditorWorkspace({
 
   const fail = (err: unknown) => {
     setStatusMsg('');
-    setErrorMsg(err instanceof Error ? err.message : 'Operasi gagal dijalankan.');
+    setErrorMsg(formatReadableClientError(err, 'Operasi gagal dijalankan.'));
   };
 
   const handleConnectGoogle = async () => {
@@ -264,8 +266,10 @@ export function EditorWorkspace({
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadingImage(true);
     setBusy(true);
     setErrorMsg('');
+    setStatusMsg('Mengompresi dan mengunggah gambar ke Firebase Firestore...');
     try {
       const url = await uploadImageFile(file);
       onUrl(url);
@@ -275,6 +279,7 @@ export function EditorWorkspace({
     } catch (err) {
       fail(err);
     } finally {
+      setUploadingImage(false);
       setBusy(false);
       e.target.value = '';
     }
@@ -608,11 +613,64 @@ export function EditorWorkspace({
           </div>
         </div>
 
+        {/* Bilah Notifikasi Pinned (Selalu Terlihat Saat Scroll) */}
+        {(statusMsg || errorMsg) && (
+          <div className="shrink-0 px-5 py-2.5 bg-white/95 dark:bg-[#0e1526] border-b border-[#d4e1f3] dark:border-[#242e47] space-y-2">
+            {statusMsg && (
+              <div
+                role="status"
+                className="flex items-center justify-between gap-2 text-xs font-bold text-[#1e40af] dark:text-[#93c5fd] bg-[#eff6ff] dark:bg-[#172a4a] border border-[#bfdbfe] dark:border-[#2a4576] rounded-xl px-3.5 py-2.5 shadow-xs"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{statusMsg}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStatusMsg('')}
+                  aria-label="Tutup pesan status"
+                  className="p-0.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            {errorMsg && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#450a0a]/60 border border-[#fecaca] dark:border-[#7f1d1d] rounded-xl px-3.5 py-2.5 shadow-xs"
+              >
+                <span>{errorMsg}</span>
+                <div className="flex items-center gap-2">
+                  {!isGoogleAdmin && onConnectGoogleAdmin && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleConnectGoogle}
+                      className="px-3 py-1 rounded-lg text-[11px] font-bold text-white btn-tactile shrink-0"
+                    >
+                      Hubungkan Google Admin
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setErrorMsg('')}
+                    aria-label="Tutup pesan galat"
+                    className="p-0.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="p-5 space-y-5 flex-1 overflow-y-auto">
           {readOnlyStorage && !isGoogleAdmin && (
             <div
               role="note"
-              className="text-xs text-[#1e3a8a] dark:text-[#bfdbfe] bg-[#eff6ff] dark:bg-[#172a4a] border border-[#bfdbfe] dark:border-[#2a4576] rounded-2xl px-4 py-3 leading-relaxed shadow-sm"
+              className="text-xs text-[#1e3a8a] dark:text-[#bfdbfe] bg-[#eff6ff] dark:bg-[#172a4a] border border-[#bfdbfe] dark:border-[#2a4576] rounded-xl px-4 py-3 leading-relaxed shadow-sm"
             >
               <strong className="font-bold">
                 Mode Serverless Vercel (Sistem Berkas Baca-Saja):
@@ -622,23 +680,6 @@ export function EditorWorkspace({
               permanen, klik <strong>Hubungkan Google Admin</strong> di atas
               agar data tersimpan ke database <strong>Firebase Firestore</strong>
               , atau unduh salinan lewat tombol <strong>Ekspor (.json)</strong>.
-            </div>
-          )}
-          {statusMsg && (
-            <div
-              role="status"
-              className="flex items-center gap-2 text-xs font-bold text-[#1e40af] dark:text-[#93c5fd] bg-[#eff6ff] dark:bg-[#172a4a] border border-[#bfdbfe] dark:border-[#2a4576] rounded-2xl px-4 py-3 shadow-sm"
-            >
-              <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{statusMsg}</span>
-            </div>
-          )}
-          {errorMsg && (
-            <div
-              role="alert"
-              className="text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#450a0a]/60 border border-[#fecaca] dark:border-[#7f1d1d] rounded-2xl px-4 py-3 shadow-sm"
-            >
-              {errorMsg}
             </div>
           )}
 
@@ -736,23 +777,40 @@ export function EditorWorkspace({
                         }
                         className={inputClass}
                       />
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer whitespace-nowrap shrink-0">
-                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Unggah</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) =>
-                            handleImageUpload(e, (url) =>
-                              setLandingDraft({
-                                ...landingDraft,
-                                heroImageUrl: url,
-                              })
-                            )
-                          }
-                        />
-                      </label>
+                      {isGoogleAdmin ? (
+                        <label
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer whitespace-nowrap shrink-0 ${
+                            busy ? 'opacity-60 pointer-events-none' : ''
+                          }`}
+                        >
+                          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{uploadingImage ? 'Mengunggah...' : 'Unggah'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={busy}
+                            className="sr-only"
+                            onChange={(e) =>
+                              handleImageUpload(e, (url) =>
+                                setLandingDraft((prev) => ({
+                                  ...prev,
+                                  heroImageUrl: url,
+                                }))
+                              )
+                            }
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleConnectGoogle}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile whitespace-nowrap shrink-0 disabled:opacity-60"
+                        >
+                          <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Login Google &amp; Unggah</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1169,25 +1227,46 @@ export function EditorWorkspace({
                         </div>
                       </div>
                       <div className="md:col-span-3 flex flex-wrap md:flex-col gap-2 items-stretch">
-                        <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] btn-tactile-secondary cursor-pointer">
-                          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Ganti Gambar</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            onChange={(e) =>
-                              handleImageUpload(e, (url) => {
-                                const next = [...landingDraft.previewPhotos];
-                                next[index] = { ...photo, imageUrl: url };
-                                setLandingDraft({
-                                  ...landingDraft,
-                                  previewPhotos: next,
-                                });
-                              })
-                            }
-                          />
-                        </label>
+                        {isGoogleAdmin ? (
+                          <label
+                            className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] btn-tactile-secondary cursor-pointer ${
+                              busy ? 'opacity-60 pointer-events-none' : ''
+                            }`}
+                          >
+                            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>
+                              {uploadingImage ? 'Mengunggah...' : 'Ganti Gambar'}
+                            </span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={busy}
+                              className="sr-only"
+                              onChange={(e) =>
+                                handleImageUpload(e, (url) =>
+                                  setLandingDraft((prev) => ({
+                                    ...prev,
+                                    previewPhotos: prev.previewPhotos.map((p) =>
+                                      p.id === photo.id
+                                        ? { ...p, imageUrl: url }
+                                        : p
+                                    ),
+                                  }))
+                                )
+                              }
+                            />
+                          </label>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={handleConnectGoogle}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
+                          >
+                            <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Login Google</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1253,20 +1332,36 @@ export function EditorWorkspace({
                           onChange={(e) => setNewPhotoUrl(e.target.value)}
                           className={inputClass}
                         />
-                        <label
-                          aria-label="Unggah foto pratinjau baru"
-                          className="p-2.5 rounded-2xl btn-tactile-secondary cursor-pointer shrink-0"
-                        >
-                          <ImagePlus className="w-4 h-4 text-[#1d4ed8] dark:text-[#60a5fa]" />
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            onChange={(e) =>
-                              handleImageUpload(e, (url) => setNewPhotoUrl(url))
-                            }
-                          />
-                        </label>
+                        {isGoogleAdmin ? (
+                          <label
+                            aria-label="Unggah foto pratinjau baru"
+                            className={`p-2.5 rounded-xl btn-tactile-secondary cursor-pointer shrink-0 ${
+                              busy ? 'opacity-60 pointer-events-none' : ''
+                            }`}
+                          >
+                            <ImagePlus className="w-4 h-4 text-[#1d4ed8] dark:text-[#60a5fa]" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={busy}
+                              className="sr-only"
+                              onChange={(e) =>
+                                handleImageUpload(e, (url) => setNewPhotoUrl(url))
+                              }
+                            />
+                          </label>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={handleConnectGoogle}
+                            aria-label="Hubungkan Google Admin untuk mengunggah foto"
+                            title="Hubungkan Google Admin untuk mengunggah foto"
+                            className="p-2.5 rounded-xl btn-tactile text-white shrink-0 disabled:opacity-60"
+                          >
+                            <Cloud className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1519,23 +1614,40 @@ export function EditorWorkspace({
                         }
                         className={inputClass}
                       />
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer shrink-0">
-                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Unggah</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) =>
-                            handleImageUpload(e, (url) =>
-                              setProjectDraft({
-                                ...projectDraft,
-                                thumbnailUrl: url,
-                              })
-                            )
-                          }
-                        />
-                      </label>
+                      {isGoogleAdmin ? (
+                        <label
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer shrink-0 ${
+                            busy ? 'opacity-60 pointer-events-none' : ''
+                          }`}
+                        >
+                          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{uploadingImage ? 'Mengunggah...' : 'Unggah'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={busy}
+                            className="sr-only"
+                            onChange={(e) =>
+                              handleImageUpload(e, (url) =>
+                                setProjectDraft((prev) => ({
+                                  ...prev,
+                                  thumbnailUrl: url,
+                                }))
+                              )
+                            }
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleConnectGoogle}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile shrink-0 disabled:opacity-60"
+                        >
+                          <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Login Google &amp; Unggah</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1796,25 +1908,41 @@ export function EditorWorkspace({
                       <label htmlFor="proj-gallery" className="text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd]">
                         URL Gambar Galeri (satu per baris)
                       </label>
-                      <label className="text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] cursor-pointer hover:underline">
-                        + Unggah Gambar
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) =>
-                            handleImageUpload(e, (url) =>
-                              setProjectDraft({
-                                ...projectDraft,
-                                galleryImages: [
-                                  ...projectDraft.galleryImages,
-                                  url,
-                                ],
-                              })
-                            )
-                          }
-                        />
-                      </label>
+                      {isGoogleAdmin ? (
+                        <label
+                          className={`text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] cursor-pointer hover:underline ${
+                            busy ? 'opacity-60 pointer-events-none' : ''
+                          }`}
+                        >
+                          {uploadingImage ? 'Mengunggah...' : '+ Unggah Gambar'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={busy}
+                            className="sr-only"
+                            onChange={(e) =>
+                              handleImageUpload(e, (url) =>
+                                setProjectDraft((prev) => ({
+                                  ...prev,
+                                  galleryImages: [
+                                    ...prev.galleryImages.filter(Boolean),
+                                    url,
+                                  ],
+                                }))
+                              )
+                            }
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleConnectGoogle}
+                          className="text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] hover:underline disabled:opacity-60"
+                        >
+                          Login Google untuk Unggah
+                        </button>
+                      )}
                     </div>
                     <textarea
                       id="proj-gallery"
@@ -2053,20 +2181,39 @@ export function EditorWorkspace({
                         }
                         className={inputClass}
                       />
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer shrink-0">
-                        <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Unggah Foto</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          onChange={(e) =>
-                            handleImageUpload(e, (url) =>
-                              setDocDraft({ ...docDraft, imageUrl: url })
-                            )
-                          }
-                        />
-                      </label>
+                      {isGoogleAdmin ? (
+                        <label
+                          className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary cursor-pointer shrink-0 ${
+                            busy ? 'opacity-60 pointer-events-none' : ''
+                          }`}
+                        >
+                          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>
+                            {uploadingImage ? 'Mengunggah...' : 'Unggah Foto'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={busy}
+                            className="sr-only"
+                            onChange={(e) =>
+                              handleImageUpload(e, (url) =>
+                                setDocDraft((prev) => ({ ...prev, imageUrl: url }))
+                              )
+                            }
+                          />
+                        </label>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleConnectGoogle}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile shrink-0 disabled:opacity-60"
+                        >
+                          <Cloud className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Login Google &amp; Unggah</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

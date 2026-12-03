@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  computeScaledDimensions,
+  computeVoteShare,
   createSlug,
   extractYouTubeId,
   filterDocumentation,
   filterProjectsByCategory,
+  formatReadableClientError,
   getYouTubeEmbedUrl,
+  IMAGE_COMPRESSION_STEPS,
   isAllowedImageMime,
   isValidInstagramUrl,
 } from './media.ts';
@@ -126,3 +130,34 @@ test('isAllowedImageMime accepts supported raster and SVG types only', () => {
   assert.equal(isAllowedImageMime('image/webp'), true);
   assert.equal(isAllowedImageMime('application/pdf'), false);
 });
+
+test('computeScaledDimensions preserves aspect ratio and steps down monotonically', () => {
+  assert.deepEqual(computeScaledDimensions(4000, 3000, 1200), { width: 1200, height: 900 });
+  assert.deepEqual(computeScaledDimensions(800, 600, 1440), { width: 800, height: 600 });
+  assert.ok(IMAGE_COMPRESSION_STEPS.length >= 4);
+  for (let i = 1; i < IMAGE_COMPRESSION_STEPS.length; i++) {
+    assert.ok(IMAGE_COMPRESSION_STEPS[i].maxDim < IMAGE_COMPRESSION_STEPS[i - 1].maxDim);
+    assert.ok(IMAGE_COMPRESSION_STEPS[i].quality < IMAGE_COMPRESSION_STEPS[i - 1].quality);
+  }
+});
+
+test('formatReadableClientError turns serialized Firestore permission JSON into clear message', () => {
+  const jsonErr = new Error(
+    JSON.stringify({
+      error: 'Missing or insufficient permissions.',
+      operationType: 'create',
+      path: 'site_media/hero-123',
+    })
+  );
+  const formatted = formatReadableClientError(jsonErr);
+  assert.match(formatted, /Google Admin/);
+  assert.equal(formatReadableClientError(new Error('Koneksi terputus')), 'Koneksi terputus');
+});
+
+test('computeVoteShare computes rounded approval share safely', () => {
+  assert.equal(computeVoteShare(0, 0), 0);
+  assert.equal(computeVoteShare(3, 1), 75);
+  assert.equal(computeVoteShare(1, 2), 33);
+  assert.equal(computeVoteShare(-2, 4), 0);
+});
+

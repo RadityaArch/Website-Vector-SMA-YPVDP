@@ -5,6 +5,55 @@ import type {
   ProjectItem,
 } from '../types.ts';
 
+export interface CompressionAttempt {
+  maxDim: number;
+  quality: number;
+}
+
+export const IMAGE_COMPRESSION_STEPS: readonly CompressionAttempt[] = [
+  { maxDim: 1440, quality: 0.84 },
+  { maxDim: 1200, quality: 0.76 },
+  { maxDim: 960, quality: 0.68 },
+  { maxDim: 760, quality: 0.58 },
+  { maxDim: 560, quality: 0.48 },
+] as const;
+
+export function computeScaledDimensions(
+  width: number,
+  height: number,
+  maxDim: number
+): { width: number; height: number } {
+  const safeW = Math.max(1, width || 1);
+  const safeH = Math.max(1, height || 1);
+  const safeMax = Math.max(1, maxDim);
+  const scale = Math.min(1, safeMax / Math.max(safeW, safeH));
+  return {
+    width: Math.max(1, Math.round(safeW * scale)),
+    height: Math.max(1, Math.round(safeH * scale)),
+  };
+}
+
+export function formatReadableClientError(err: unknown, fallback = 'Operasi gagal dijalankan.'): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw) as {
+      error?: string;
+      operationType?: string;
+      path?: string;
+    };
+    if (parsed && typeof parsed === 'object' && parsed.error) {
+      if (parsed.error.toLowerCase().includes('permission') || parsed.error.toLowerCase().includes('insufficient')) {
+        return `Akses Firebase ditolak (${parsed.operationType || 'write'} pada ${parsed.path || 'dokumen'}). Pastikan Anda sudah masuk menggunakan Google Admin terdaftar.`;
+      }
+      return `Gagal mengakses Firestore (${parsed.operationType || 'write'}): ${parsed.error}`;
+    }
+  } catch {
+    // Plain string message
+  }
+  return raw;
+}
+
 export function extractYouTubeId(url: string): string | null {
   const trimmed = url.trim();
   if (!trimmed) return null;
@@ -95,3 +144,12 @@ export function isAllowedImageMime(mimeType: string): boolean {
     'image/svg+xml',
   ].includes(mimeType.toLowerCase());
 }
+
+export function computeVoteShare(upvotes: number, downvotes: number): number {
+  const safeUp = Math.max(0, Math.floor(Number.isFinite(upvotes) ? upvotes : 0));
+  const safeDown = Math.max(0, Math.floor(Number.isFinite(downvotes) ? downvotes : 0));
+  const total = safeUp + safeDown;
+  if (total === 0) return 0;
+  return Math.round((safeUp / total) * 100);
+}
+

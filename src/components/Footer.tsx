@@ -15,24 +15,24 @@ export function Footer({
 }: FooterProps) {
   return (
     <footer className="mt-20 px-4 sm:px-6 pb-8">
-      <div className="max-w-[1200px] mx-auto clay-card rounded-2xl">
-        <div className="px-6 sm:px-10 py-11">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-            <div className="md:col-span-6 space-y-3">
-              <div className="w-16 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
-              <div className="text-lg font-extrabold tracking-tight text-[#111827] dark:text-[#f2efe4]">
+      <div className="max-w-[1200px] mx-auto skeuo-card rounded-2xl">
+        <div className="px-6 sm:px-10 py-12">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
+            <div className="md:col-span-6 space-y-3.5">
+              <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+              <div className="text-xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc]">
                 {organizationName} · SMA YPVDP
               </div>
-              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4] max-w-md leading-relaxed">
+              <p className="text-sm text-[#334155] dark:text-[#cbd5e1] max-w-md leading-relaxed">
                 {footerDescription}
               </p>
             </div>
 
-            <div className="md:col-span-3 space-y-2.5">
-              <h2 className="text-xs font-bold text-[#111827] dark:text-[#f2efe4]">
+            <div className="md:col-span-3 space-y-3">
+              <h2 className="text-xs font-extrabold tracking-wide text-[#0b1322] dark:text-[#f8fafc]">
                 Navigasi
               </h2>
-              <ul className="space-y-2 text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
+              <ul className="space-y-2.5 text-sm font-medium text-[#334155] dark:text-[#cbd5e1]">
                 <li>
                   <a
                     href="/"
@@ -40,7 +40,7 @@ export function Footer({
                       e.preventDefault();
                       onNavigate('/');
                     }}
-                    className="hover:text-[#1d4ed8] dark:hover:text-[#33c7f2] transition-colors"
+                    className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
                     Beranda
                   </a>
@@ -52,7 +52,7 @@ export function Footer({
                       e.preventDefault();
                       onNavigate('/projects');
                     }}
-                    className="hover:text-[#1d4ed8] dark:hover:text-[#33c7f2] transition-colors"
+                    className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
                     Proyek
                   </a>
@@ -64,7 +64,7 @@ export function Footer({
                       e.preventDefault();
                       onNavigate('/ideas');
                     }}
-                    className="font-bold text-[#be7405] dark:text-[#f5b82e] hover:underline"
+                    className="font-bold text-[#cb3110] dark:text-[#fb923c] hover:underline"
                   >
                     Board of Ideas
                   </a>
@@ -76,7 +76,7 @@ export function Footer({
                       e.preventDefault();
                       onNavigate('/documentation');
                     }}
-                    className="hover:text-[#1d4ed8] dark:hover:text-[#33c7f2] transition-colors"
+                    className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
                     Dokumentasi
                   </a>
@@ -88,7 +88,7 @@ export function Footer({
                       e.preventDefault();
                       onNavigate('/about');
                     }}
-                    className="hover:text-[#1d4ed8] dark:hover:text-[#33c7f2] transition-colors"
+                    className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
                     Tentang {organizationName}
                   </a>
@@ -96,19 +96,19 @@ export function Footer({
               </ul>
             </div>
 
-            <div className="md:col-span-3 space-y-2.5">
-              <h2 className="text-xs font-bold text-[#111827] dark:text-[#f2efe4]">
+            <div className="md:col-span-3 space-y-3">
+              <h2 className="text-xs font-extrabold tracking-wide text-[#0b1322] dark:text-[#f8fafc]">
                 Periode 2027
               </h2>
-              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
-                Ketua Ekskul: {chairpersonName}
+              <p className="text-sm font-medium text-[#334155] dark:text-[#cbd5e1]">
+                Ketua Ekskul: <strong className="text-[#0b1322] dark:text-white">{chairpersonName}</strong>
               </p>
               {workProgramPdfUrl && (
                 <a
                   href={workProgramPdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-block text-sm font-semibold text-[#1d4ed8] dark:text-[#33c7f2] hover:underline"
+                  className="inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] skeuo-btn-key"
                 >
                   Dokumen Program Kerja (PDF)
                 </a>
@@ -116,7 +116,7 @@ export function Footer({
             </div>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-[#d8dfe9] dark:border-[#242e47] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5b6d8a] dark:text-[#8696b5]">
+          <div className="mt-10 pt-6 border-t border-slate-300/60 dark:border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs font-medium text-[#334155] dark:text-[#cbd5e1]">
             <span className="font-serif">
               {organizationName} · Vidatra Engineering, Coding, Technology of Robotics
             </span>

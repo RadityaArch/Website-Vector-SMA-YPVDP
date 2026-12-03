@@ -50,29 +50,29 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
-      <div className="max-w-[1220px] mx-auto pointer-events-auto clay-card rounded-2xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8 relative">
-        {/* Zone 1: Brand wordmark */}
+    <header className="fixed top-0 inset-x-0 z-40 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
+      <div className="max-w-[1220px] mx-auto pointer-events-auto skeuo-card rounded-2xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8 relative">
+        {/* Zone 1: Brand wordmark + recessed lens emblem */}
         <a
           href="/"
           onClick={(e) => {
             e.preventDefault();
             handleLinkClick('/');
           }}
-          className="inline-flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#111827] dark:text-[#f2efe4] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb] rounded-xl"
+          className="inline-flex items-center gap-3 text-lg font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb] rounded-xl"
         >
-          <span className="w-9 h-9 overflow-hidden rounded-xl shrink-0 flex items-center justify-center bg-white border border-[#dbe7fa] shadow-sm">
+          <span className="w-9 h-9 overflow-hidden rounded-xl shrink-0 flex items-center justify-center bg-white skeuo-well p-0.5">
             <img
               src="/assets/aistudio/IMG-20261121-WA0000_3ca5ff4c.jpg"
               alt=""
               aria-hidden="true"
-              className="w-full h-full object-contain scale-[1.3]"
+              className="w-full h-full object-contain rounded-lg scale-[1.28]"
             />
           </span>
           <span>VECTOR</span>
         </a>
 
-        {/* Zone 2: Navigation links (Board of Ideas centered & highlighted) */}
+        {/* Zone 2: Centered navigation links (Board of Ideas highlighted in center) */}
         <nav
           aria-label="Navigasi utama"
           className="hidden md:flex items-center gap-4 lg:gap-6"
@@ -90,15 +90,15 @@ export function Navbar({
                     handleLinkClick(item.path);
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb] ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-extrabold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb] ${
                     active
-                      ? 'btn-tactile text-white'
-                      : 'retro-idea-pill text-[#111827] dark:text-[#f2efe4] hover:-translate-y-0.5'
+                      ? 'skeuo-btn-coral text-white'
+                      : 'retro-idea-pill text-[#0b1322] dark:text-[#f8fafc] hover:-translate-y-0.5'
                   }`}
                 >
                   <Lightbulb
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#f5b82e]' : 'text-[#e5920c]'
+                      active ? 'text-[#fff3cd]' : 'text-[#ea431c] dark:text-[#f59e0b]'
                     }`}
                     aria-hidden="true"
                   />
@@ -116,10 +116,10 @@ export function Navbar({
                   handleLinkClick(item.path);
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`relative px-2.5 py-1.5 rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb] ${
+                className={`relative px-2.5 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2563eb] ${
                   active
-                    ? 'text-[#1d4ed8] dark:text-[#33c7f2]'
-                    : 'text-[#43536e] dark:text-[#a8b5cf] hover:text-[#111827] dark:hover:text-[#f2efe4]'
+                    ? 'text-[#1d4ed8] dark:text-[#60a5fa]'
+                    : 'text-[#334155] dark:text-[#cbd5e1] hover:text-[#0b1322] dark:hover:text-white'
                 }`}
               >
                 {item.label}
@@ -134,7 +134,7 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Zone 3: Theme switch + primary CTA + mobile menu toggle */}
+        {/* Zone 3: Skeuomorphic Rocker Switch + Primary CTA + Mobile Toggle */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
           <a
@@ -143,7 +143,7 @@ export function Navbar({
               e.preventDefault();
               handleLinkClick('/about#programs');
             }}
-            className="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-bold text-white rounded-xl btn-tactile whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]"
+            className="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-extrabold text-white rounded-xl skeuo-btn-primary whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]"
           >
             Program 2027
           </a>
@@ -152,7 +152,7 @@ export function Navbar({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
             aria-expanded={mobileOpen}
-            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl btn-tactile-secondary text-[#111827] dark:text-[#f2efe4]"
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl skeuo-btn-key text-[#0b1322] dark:text-[#f8fafc]"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -162,7 +162,7 @@ export function Navbar({
       {mobileOpen && (
         <nav
           aria-label="Navigasi seluler"
-          className="md:hidden max-w-[1220px] mx-auto mt-2 pointer-events-auto clay-card rounded-2xl p-3 space-y-2"
+          className="md:hidden max-w-[1220px] mx-auto mt-2 pointer-events-auto skeuo-card rounded-2xl p-3 space-y-2"
         >
           {NAV_ITEMS.map((item) => {
             const active = item.match.includes(currentPage);
@@ -175,20 +175,20 @@ export function Navbar({
                   handleLinkClick(item.path);
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
+                className={`flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-bold transition-all ${
                   item.highlighted
                     ? active
-                      ? 'btn-tactile text-white'
-                      : 'retro-idea-pill text-[#111827] dark:text-[#f2efe4]'
+                      ? 'skeuo-btn-coral text-white'
+                      : 'retro-idea-pill text-[#0b1322] dark:text-[#f8fafc]'
                     : active
-                      ? 'clay-inset text-[#1d4ed8] dark:text-[#33c7f2]'
-                      : 'text-[#43536e] dark:text-[#a8b5cf] hover:bg-[#e5eefb]/60 dark:hover:bg-[#212a42]/60'
+                      ? 'skeuo-well text-[#1d4ed8] dark:text-[#60a5fa]'
+                      : 'text-[#334155] dark:text-[#cbd5e1] hover:bg-white/50 dark:hover:bg-[#232d45]'
                 }`}
               >
                 {item.highlighted && (
                   <Lightbulb
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#f5b82e]' : 'text-[#e5920c]'
+                      active ? 'text-[#fff3cd]' : 'text-[#ea431c] dark:text-[#f59e0b]'
                     }`}
                     aria-hidden="true"
                   />

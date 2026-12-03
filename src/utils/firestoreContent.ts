@@ -21,6 +21,7 @@ import type {
 } from '../types.ts';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase.ts';
 import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './content.ts';
+import { computeScaledDimensions, IMAGE_COMPRESSION_STEPS } from './media.ts';
 import {
   ALLOWED_MEDIA_MIME_TYPES,
   MAX_MEDIA_DATA_URL_LENGTH,
@@ -667,9 +668,12 @@ async function compressImageDataUrlForFirestore(
   rawDataUrl: string,
   mimeType: string
 ): Promise<{ dataUrl: string; mimeType: (typeof ALLOWED_MEDIA_MIME_TYPES)[number] }> {
+  const normalizedMime = mimeType.toLowerCase().trim();
+  const safeTargetLength = MAX_MEDIA_DATA_URL_LENGTH - 30000; // 720KB buffer below 750KB rules limit
+
   if (
-    mimeType === 'image/svg+xml' &&
-    rawDataUrl.length <= MAX_MEDIA_DATA_URL_LENGTH
+    normalizedMime === 'image/svg+xml' &&
+    rawDataUrl.length <= safeTargetLength
   ) {
     return { dataUrl: rawDataUrl, mimeType: 'image/svg+xml' };
   }
@@ -677,52 +681,66 @@ async function compressImageDataUrlForFirestore(
   if (
     rawDataUrl.length <= 450000 &&
     ALLOWED_MEDIA_MIME_TYPES.includes(
-      mimeType as (typeof ALLOWED_MEDIA_MIME_TYPES)[number]
+      normalizedMime as (typeof ALLOWED_MEDIA_MIME_TYPES)[number]
     )
   ) {
     return {
       dataUrl: rawDataUrl,
-      mimeType: mimeType as (typeof ALLOWED_MEDIA_MIME_TYPES)[number],
+      mimeType: normalizedMime as (typeof ALLOWED_MEDIA_MIME_TYPES)[number],
     };
   }
 
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
-    img.onerror = () => reject(new Error('Berkas gambar tidak valid.'));
+    img.onerror = () =>
+      reject(
+        new Error(
+          'Format gambar tidak dapat dibaca peramban. Gunakan JPG, PNG, WebP, atau SVG.'
+        )
+      );
     img.src = rawDataUrl;
   });
 
-  const maxDim = 1440;
-  const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
-  const targetW = Math.max(1, Math.round(img.width * scale));
-  const targetH = Math.max(1, Math.round(img.height * scale));
-
+  const naturalW = img.naturalWidth || img.width || 800;
+  const naturalH = img.naturalHeight || img.height || 600;
   const canvas = document.createElement('canvas');
-  canvas.width = targetW;
-  canvas.height = targetH;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Tidak dapat memproses kompresi gambar di peramban.');
   }
-  ctx.drawImage(img, 0, 0, targetW, targetH);
 
-  let compressed = canvas.toDataURL('image/webp', 0.82);
-  let outMime: (typeof ALLOWED_MEDIA_MIME_TYPES)[number] = 'image/webp';
-  if (!compressed.startsWith('data:image/webp')) {
-    compressed = canvas.toDataURL('image/jpeg', 0.82);
-    outMime = 'image/jpeg';
-  }
-  if (compressed.length > MAX_MEDIA_DATA_URL_LENGTH) {
-    compressed = canvas.toDataURL('image/jpeg', 0.65);
-    outMime = 'image/jpeg';
-  }
-  if (compressed.length > MAX_MEDIA_DATA_URL_LENGTH) {
-    throw new Error(
-      'Ukuran gambar terlalu besar untuk penyimpanan cloud (maks 750KB setelah kompresi).'
+  for (const step of IMAGE_COMPRESSION_STEPS) {
+    const { width: targetW, height: targetH } = computeScaledDimensions(
+      naturalW,
+      naturalH,
+      step.maxDim
     );
+    canvas.width = targetW;
+    canvas.height = targetH;
+    ctx.clearRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const webpUrl = canvas.toDataURL('image/webp', step.quality);
+    if (
+      webpUrl.startsWith('data:image/webp') &&
+      webpUrl.length <= safeTargetLength
+    ) {
+      return { dataUrl: webpUrl, mimeType: 'image/webp' };
+    }
+
+    const jpegUrl = canvas.toDataURL('image/jpeg', step.quality);
+    if (
+      jpegUrl.startsWith('data:image/jpeg') &&
+      jpegUrl.length <= safeTargetLength
+    ) {
+      return { dataUrl: jpegUrl, mimeType: 'image/jpeg' };
+    }
   }
-  return { dataUrl: compressed, mimeType: outMime };
+
+  throw new Error(
+    'Ukuran gambar masih terlalu besar setelah kompresi otomatis (maks ~550KB). Pilih foto dengan resolusi lebih kecil.'
+  );
 }
 
 export async function uploadImageToFirestore(file: File): Promise<string> {
@@ -732,8 +750,9 @@ export async function uploadImageToFirestore(file: File): Promise<string> {
     rawDataUrl,
     file.type || 'image/png'
   );
+  const safeBaseName = (file.name || '').trim() || 'image.png';
   const mediaId = slugifyFirestoreId(
-    `${file.name.replace(/\.[^.]+$/, '')}-${Date.now()}`,
+    `${safeBaseName.replace(/\.[^.]+$/, '')}-${Date.now()}`,
     'media'
   );
 
@@ -741,7 +760,7 @@ export async function uploadImageToFirestore(file: File): Promise<string> {
     await setDoc(doc(db, 'site_media', mediaId), {
       visibility: 'public',
       id: mediaId,
-      fileName: (file.name || 'image.png').slice(0, 200),
+      fileName: safeBaseName.slice(0, 200),
       mimeType,
       dataUrl,
       ownerUid: uid,

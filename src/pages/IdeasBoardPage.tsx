@@ -17,6 +17,7 @@ import {
   voteIdeaInFirestore,
   type IdeaVoteChoice,
 } from '../utils/firestoreIdeas.ts';
+import { computeVoteShare } from '../utils/media.ts';
 import { getRetroAccent } from '../utils/theme.ts';
 
 interface IdeasBoardPageProps {
@@ -137,33 +138,35 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
 
   return (
     <div className="py-10 sm:py-12">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-8">
-        {/* Header Board of Ideas */}
-        <header className="clay-card rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-9">
+        {/* Header Console Board of Ideas */}
+        <header className="skeuo-card rounded-2xl p-7 sm:p-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="w-16 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
-            <div className="flex items-center gap-2 text-xs font-bold text-[#1d4ed8] dark:text-[#33c7f2]">
-              <Lightbulb className="w-4 h-4 text-[#f5a623]" aria-hidden="true" />
-              <span className="font-serif italic text-sm font-normal">
-                Papan Gagasan Terbuka Komunitas VECTOR SMA YPVDP
+            <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#ea431c] dark:text-[#fb923c]">
+              <Lightbulb className="w-4 h-4" aria-hidden="true" />
+              <span className="font-serif italic text-sm font-bold">
+                Papan Gagasan Komunitas VECTOR
               </span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111827] dark:text-[#f2efe4]">
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc] leading-tight">
               Board of Ideas
             </h1>
-            <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
-              Kirimkan gagasan proyek IoT, elektronika, coding, atau robotika
-              langsung ke papan buletin tanpa perlu login. Berikan upvote atau
-              downvote—ide dengan upvote terbanyak otomatis naik ke urutan teratas.
+            <p className="text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
+              Posting gagasan proyek langsung tanpa login. Suara terbanyak
+              otomatis naik ke posisi teratas.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="px-4 py-3 rounded-xl skeuo-well text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc] tabular-nums">
+              {ideas.length} Gagasan
+            </div>
             <button
               type="button"
               onClick={handleOpenModal}
               aria-label="Tambah ide baru"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-bold text-white btn-tactile whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-extrabold text-white skeuo-btn-coral whitespace-nowrap"
             >
               <Plus className="w-5 h-5" aria-hidden="true" />
               <span>Tambah Ide</span>
@@ -171,24 +174,10 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
           </div>
         </header>
 
-        {/* Bar Info Urutan & Jumlah */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-2 text-xs text-[#4b5c78] dark:text-[#9aa8c4]">
-          <span>
-            Menampilkan{' '}
-            <strong className="text-[#111827] dark:text-[#f2efe4] tabular-nums">
-              {ideas.length}
-            </strong>{' '}
-            ide di papan buletin
-          </span>
-          <span className="font-semibold text-[#1d4ed8] dark:text-[#33c7f2]">
-            Urutan: Upvote Terbanyak ke Terendah
-          </span>
-        </div>
-
         {boardError && (
           <div
             role="alert"
-            className="text-xs font-semibold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#3b151a] border border-[#fecaca] dark:border-[#7f1d1d] rounded-xl px-4 py-3"
+            className="text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#3b151a] border border-[#fecaca] dark:border-[#7f1d1d] rounded-xl px-4 py-3"
           >
             {boardError}
           </div>
@@ -197,30 +186,30 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
         {loading && (
           <div className="py-16 text-center space-y-3">
             <div className="w-8 h-8 mx-auto rounded-full border-3 border-[#2563eb] border-t-transparent animate-spin" />
-            <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
+            <p className="text-sm font-semibold text-[#334155] dark:text-[#cbd5e1]">
               Memuat papan ide...
             </p>
           </div>
         )}
 
         {!loading && ideas.length === 0 && (
-          <div className="clay-card rounded-2xl p-12 text-center space-y-4">
-            <div className="w-14 h-14 mx-auto rounded-xl clay-inset flex items-center justify-center text-[#1d4ed8] dark:text-[#33c7f2]">
+          <div className="skeuo-card rounded-2xl p-12 text-center space-y-4">
+            <div className="w-14 h-14 mx-auto rounded-xl skeuo-well flex items-center justify-center text-[#ea431c] dark:text-[#fb923c]">
               <Plus className="w-7 h-7" aria-hidden="true" />
             </div>
             <div className="space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-lg font-bold text-[#111827] dark:text-[#f2efe4]">
+              <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
                 Papan Ide Masih Kosong
               </h2>
-              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
-                Jadilah yang pertama menempelkan gagasan di Board of Ideas VECTOR.
-                Klik tombol + untuk menambahkan nama dan deskripsi ide Anda.
+              <p className="text-sm text-[#334155] dark:text-[#cbd5e1]">
+                Klik tombol Tambah Ide untuk menuliskan nama dan gagasan proyek
+                pertama Anda.
               </p>
             </div>
             <button
               type="button"
               onClick={handleOpenModal}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold text-white btn-tactile"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-extrabold text-white skeuo-btn-coral"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               Posting Ide Pertama
@@ -228,51 +217,47 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
           </div>
         )}
 
-        {/* Grid Bulletin Board */}
+        {/* Grid Bulletin Board Skeuomorphic */}
         {!loading && ideas.length > 0 && (
           <div
             data-testid="ideas-bulletin-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch"
           >
             {ideas.map((idea, index) => {
               const myVote = userVotes[idea.id] ?? null;
               const isVoting = Boolean(votingIds[idea.id]);
-              const isTopThree = index < 3 && idea.upvotes > 0;
+              const isLeader = index === 0 && idea.upvotes > 0;
               const accent = getRetroAccent(index);
+              const approvalPct = computeVoteShare(idea.upvotes, idea.downvotes);
 
               return (
                 <article
                   key={idea.id}
                   data-testid="idea-card"
-                  className={`clay-card clay-card-interactive rounded-2xl overflow-hidden flex flex-col justify-between ${
-                    isTopThree ? 'ring-1 ring-[#f5a623]/45 dark:ring-[#f5a623]/40' : ''
+                  className={`skeuo-card skeuo-card-interactive rounded-2xl overflow-hidden flex flex-col justify-between ${
+                    isLeader ? 'ring-1 ring-[#ea431c]/45 dark:ring-[#fb923c]/45' : ''
                   }`}
                 >
-                  <div className="flex-1">
-                    {/* Header Pin Buletin */}
-                    <div className="px-5 pt-4 pb-3 border-b border-[#e2e7ef] dark:border-[#242e47] flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex-1 flex flex-col justify-between">
+                    {/* Header Pin Socket */}
+                    <div className="px-6 pt-5 pb-4 border-b border-slate-300/50 dark:border-white/10 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
                         <span
-                          className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 tabular-nums ${
-                            index === 0 && idea.upvotes > 0
-                              ? 'btn-tactile text-white'
-                              : 'clay-inset text-[#1d4ed8] dark:text-[#33c7f2]'
+                          className={`inline-flex items-center justify-center w-9 h-8 rounded-lg text-xs font-extrabold shrink-0 tabular-nums ${
+                            isLeader
+                              ? 'skeuo-btn-coral text-white'
+                              : 'skeuo-well text-[#1d4ed8] dark:text-[#60a5fa]'
                           }`}
                         >
                           #{index + 1}
                         </span>
-                        <span className="text-xs font-bold text-[#111827] dark:text-[#f2efe4] truncate">
+                        <span className="text-sm font-extrabold text-[#0b1322] dark:text-[#f8fafc] truncate">
                           {idea.authorName}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          aria-hidden="true"
-                          className="w-4 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: accent.barColor }}
-                        />
-                        <span className="text-[11px] font-serif italic text-[#5b6d8a] dark:text-[#8696b5]">
+                        <span className="text-xs font-serif font-bold text-[#334155] dark:text-[#cbd5e1]">
                           {formatIdeaDate(idea.createdAtMs)}
                         </span>
                         {isGoogleAdmin && (
@@ -289,26 +274,43 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                     </div>
 
                     {/* Isi Deskripsi Ide */}
-                    <div className="p-5">
-                      <p className="text-sm text-[#1e293b] dark:text-[#e6e1d3] leading-relaxed whitespace-pre-line break-words">
+                    <div className="p-6 flex-1">
+                      <p className="text-sm sm:text-base font-medium text-[#0b1322] dark:text-[#f8fafc] leading-relaxed whitespace-pre-line break-words">
                         {idea.description}
                       </p>
                     </div>
+
+                    {/* Recessed Skeuomorphic Approval Gauge Track (echoing reference track bar) */}
+                    <div className="px-6 pb-4 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-[#334155] dark:text-[#cbd5e1] tabular-nums">
+                        <span>Dukungan Komunitas</span>
+                        <span>{approvalPct}%</span>
+                      </div>
+                      <div className="h-2.5 rounded-full skeuo-well p-0.5 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${approvalPct}%`,
+                            backgroundColor: isLeader ? '#ea431c' : accent.barColor,
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Bilah Voting Upvote & Downvote */}
-                  <div className="px-5 py-3.5 border-t border-[#e2e7ef] dark:border-[#242e47] bg-[#f1efe8]/70 dark:bg-[#101524]/75 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                  {/* Tactile Vote Controls */}
+                  <div className="px-6 py-4 border-t border-slate-300/50 dark:border-white/10 bg-[#e5ebf3]/55 dark:bg-[#0f1522]/75 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
                       <button
                         type="button"
                         disabled={isVoting}
                         onClick={() => void handleVote(idea, 'up')}
                         aria-pressed={myVote === 'up'}
                         aria-label={`Upvote ide ${idea.authorName} (${idea.upvotes})`}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
                           myVote === 'up'
-                            ? 'btn-tactile text-white'
-                            : 'btn-tactile-secondary text-[#1d4ed8] dark:text-[#33c7f2]'
+                            ? 'skeuo-btn-primary text-white'
+                            : 'skeuo-btn-key text-[#1d4ed8] dark:text-[#60a5fa]'
                         } disabled:opacity-60`}
                       >
                         <ArrowBigUp
@@ -324,10 +326,10 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                         onClick={() => void handleVote(idea, 'down')}
                         aria-pressed={myVote === 'down'}
                         aria-label={`Downvote ide ${idea.authorName} (${idea.downvotes})`}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+                        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
                           myVote === 'down'
-                            ? 'bg-[#e0242d] text-white shadow-md'
-                            : 'btn-tactile-secondary text-[#4b5c78] dark:text-[#9aa8c4] hover:text-[#e0242d]'
+                            ? 'skeuo-btn-coral text-white'
+                            : 'skeuo-btn-key text-[#334155] dark:text-[#cbd5e1] hover:text-[#ea431c]'
                         } disabled:opacity-60`}
                       >
                         <ArrowBigDown
@@ -338,15 +340,15 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                       </button>
                     </div>
 
-                    <span className="text-[11px] font-bold text-[#5b6d8a] dark:text-[#8696b5] tabular-nums">
-                      Skor:{' '}
+                    <span className="px-3 py-1.5 rounded-lg skeuo-well text-xs font-extrabold text-[#334155] dark:text-[#cbd5e1] tabular-nums">
+                      Skor{' '}
                       <span
                         className={
                           idea.netScore > 0
-                            ? 'text-[#1d4ed8] dark:text-[#33c7f2]'
+                            ? 'text-[#1d4ed8] dark:text-[#60a5fa]'
                             : idea.netScore < 0
-                              ? 'text-[#e0242d] dark:text-[#f87171]'
-                              : 'text-[#334155] dark:text-[#cbd5e1]'
+                              ? 'text-[#dc2626] dark:text-[#f87171]'
+                              : 'text-[#0b1322] dark:text-[#f8fafc]'
                         }
                       >
                         {idea.netScore > 0 ? `+${idea.netScore}` : idea.netScore}
@@ -368,13 +370,13 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
           aria-labelledby="new-idea-modal-title"
           className="fixed inset-0 z-50 bg-[#070b14]/70 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-lg clay-card rounded-2xl overflow-hidden">
-            <div className="bg-[#0e1526] text-[#f2efe4] px-6 py-4 flex items-center justify-between border-b border-[#242e47]">
+          <div className="w-full max-w-lg skeuo-card rounded-2xl overflow-hidden">
+            <div className="oled-housing text-white px-6 py-4 flex items-center justify-between border-b border-white/10">
               <div className="space-y-0.5">
-                <div className="text-[11px] font-serif italic text-[#f5b82e]">
+                <div className="text-[11px] font-serif italic text-[#fbbf24]">
                   Board of Ideas VECTOR
                 </div>
-                <h2 id="new-idea-modal-title" className="text-base font-bold">
+                <h2 id="new-idea-modal-title" className="text-base font-extrabold">
                   Tambahkan Ide Baru
                 </h2>
               </div>
@@ -382,7 +384,7 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                 type="button"
                 onClick={handleCloseModal}
                 aria-label="Tutup form ide"
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10"
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -392,7 +394,7 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
               {formError && (
                 <div
                   role="alert"
-                  className="text-xs font-semibold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#3b151a] border border-[#fecaca] dark:border-[#7f1d1d] rounded-xl px-4 py-3"
+                  className="text-xs font-bold text-[#b91c1c] dark:text-[#fca5a5] bg-[#fef2f2] dark:bg-[#3b151a] border border-[#fecaca] dark:border-[#7f1d1d] rounded-xl px-4 py-3"
                 >
                   {formError}
                 </div>
@@ -401,7 +403,7 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
               <div>
                 <label
                   htmlFor="idea-author-name"
-                  className="block text-xs font-bold text-[#1e3a8a] dark:text-[#33c7f2] mb-1.5"
+                  className="block text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc] mb-1.5"
                 >
                   Nama *
                 </label>
@@ -413,14 +415,14 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                   placeholder="Masukkan nama Anda"
                   value={authorName}
                   onChange={(e) => setAuthorName(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl clay-inset text-sm text-[#111827] dark:text-[#f2efe4] focus:outline-2 focus:outline-[#2563eb]"
+                  className="w-full px-4 py-3 rounded-xl skeuo-well text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] focus:outline-2 focus:outline-[#2563eb]"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="idea-description"
-                  className="block text-xs font-bold text-[#1e3a8a] dark:text-[#33c7f2] mb-1.5"
+                  className="block text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc] mb-1.5"
                 >
                   Deskripsi Ide *
                 </label>
@@ -433,25 +435,25 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                   placeholder="Tuliskan ide proyek, eksperimen sensor, atau solusi teknologi yang ingin diusulkan..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl clay-inset text-sm text-[#111827] dark:text-[#f2efe4] focus:outline-2 focus:outline-[#2563eb]"
+                  className="w-full px-4 py-3 rounded-xl skeuo-well text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] focus:outline-2 focus:outline-[#2563eb]"
                 />
-                <div className="mt-1.5 text-[11px] text-[#5b6d8a] dark:text-[#8696b5] text-right tabular-nums">
+                <div className="mt-1.5 text-[11px] font-semibold text-[#334155] dark:text-[#cbd5e1] text-right tabular-nums">
                   {description.length}/1200 karakter
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[#e2e7ef] dark:border-[#242e47] flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-slate-300/50 dark:border-white/10 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#4b5c78] dark:text-[#cbd5e1] btn-tactile-secondary"
+                  className="px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#334155] dark:text-[#cbd5e1] skeuo-btn-key"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-extrabold text-white skeuo-btn-coral disabled:opacity-60"
                 >
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                   {submitting ? 'Memposting...' : 'Posting Ide'}

@@ -21,6 +21,7 @@ import {
   isAdminEmail,
   subscribeSiteContent,
 } from './utils/firestoreContent.ts';
+import { formatReadableClientError } from './utils/media.ts';
 import { Navbar, type RoutePath } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { PinAuthModal } from './components/PinAuthModal.tsx';
@@ -269,7 +270,17 @@ export default function App() {
           `Domain "${host}" belum diizinkan untuk login Google Firebase. Tambahkan "${host}" ke Firebase Console -> Authentication -> Settings -> Authorized domains.`
         );
       }
-      throw err;
+      if (code === 'auth/popup-blocked') {
+        throw new Error(
+          'Jendela popup login Google diblokir oleh peramban. Izinkan pop-up untuk situs ini lalu klik "Hubungkan Google Admin" kembali.'
+        );
+      }
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        throw new Error(
+          'Login Google dibatalkan sebelum selesai. Silakan coba lagi untuk menghubungkan akun Admin.'
+        );
+      }
+      throw new Error(formatReadableClientError(err, 'Gagal menghubungkan akun Google Admin.'));
     }
   };
 
@@ -285,7 +296,7 @@ export default function App() {
       : undefined;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#eaeff5] dark:bg-[#0a0d16] text-[#111827] dark:text-[#f2efe4] transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[#e5ebf3] dark:bg-[#111724] text-[#0b1322] dark:text-[#f8fafc] transition-colors duration-200">
       <Navbar
         currentPage={route.page}
         theme={theme}
@@ -294,7 +305,7 @@ export default function App() {
       />
 
       {isEditor && (
-        <div className="px-4 sm:px-6 pt-1">
+        <div className="px-4 sm:px-6 pt-24 pb-2">
           <div className="max-w-[1200px] mx-auto bg-[#0f213d] dark:bg-[#13213e] text-white border border-[#2c4a82] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">
             <span className="font-semibold text-[#93c5fd]">
               Mode Editor Aktif —{' '}
@@ -323,11 +334,11 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1">
+      <main className={`flex-1 ${route.page === 'home' || isEditor ? '' : 'pt-22 sm:pt-24'}`}>
         {loading && (
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-20 text-center space-y-3">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-28 text-center space-y-3">
             <div className="w-9 h-9 mx-auto rounded-full border-3 border-[#2563eb] border-t-transparent animate-spin" />
-            <p className="text-sm font-semibold text-[#476085] dark:text-[#9eb3d6]">
+            <p className="text-sm font-semibold text-[#334155] dark:text-[#cbd5e1]">
               Memuat pusat digital VECTOR...
             </p>
           </div>

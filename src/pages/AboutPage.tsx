@@ -31,26 +31,30 @@ export function AboutPage({
   const activeStage = about.roadmapStages[safeStageIdx];
   const safeOledIdx = oledMode < about.oledScreens.length ? oledMode : 0;
   const activeOled = about.oledScreens[safeOledIdx];
+  const stageProgressPct =
+    about.roadmapStages.length > 0
+      ? Math.round(((safeStageIdx + 1) / about.roadmapStages.length) * 100)
+      : 0;
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-16 sm:space-y-20">
-      {/* Navigasi Bagian Halaman */}
+      {/* Navigasi Bagian Halaman dalam Recessed Track */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav
           aria-label="Bagian halaman Tentang"
-          className="flex items-center gap-1.5 p-1.5 rounded-xl clay-inset overflow-x-auto max-w-full"
+          className="flex items-center gap-1.5 p-1.5 rounded-xl skeuo-well overflow-x-auto max-w-full"
         >
           {[
             { href: '#intro', label: '01. Pengenalan' },
             { href: '#possibilities', label: '02. Peluang Proyek' },
-            { href: '#roadmap', label: '03. Peta Jalan Belajar' },
+            { href: '#roadmap', label: '03. Peta Jalan' },
             { href: '#keychain', label: '04. Proyek Perdana' },
             { href: '#programs', label: '05. Program Kerja 2027' },
           ].map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="px-3.5 py-2 rounded-lg text-xs font-bold text-[#3f506b] dark:text-[#9aa8c4] hover:text-[#111827] dark:hover:text-[#f2efe4] hover:bg-white/80 dark:hover:bg-[#1e273d] whitespace-nowrap shrink-0 transition-colors"
+              className="px-3.5 py-2 rounded-lg text-xs font-extrabold text-[#334155] dark:text-[#cbd5e1] hover:text-[#0b1322] dark:hover:text-white hover:bg-white/75 dark:hover:bg-[#1f293d] whitespace-nowrap shrink-0 transition-colors"
             >
               {link.label}
             </a>
@@ -60,7 +64,7 @@ export function AboutPage({
           <button
             type="button"
             onClick={() => onOpenEditor('about')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-[#2563eb] dark:text-[#93c5fd] btn-tactile-secondary whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#1d4ed8] dark:text-[#60a5fa] skeuo-btn-key whitespace-nowrap shrink-0"
           >
             <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
             Edit Halaman Tentang
@@ -68,82 +72,76 @@ export function AboutPage({
         )}
       </div>
 
-      {/* A. Pengenalan Organisasi */}
+      {/* A. Pengenalan Organisasi + Plakat Spesifikasi */}
       <section
         id="intro"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start scroll-mt-24"
       >
         <div className="lg:col-span-7 space-y-4">
-          <div className="w-16 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
-          <p className="font-serif italic text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
+          <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+          <p className="font-serif italic text-sm font-bold text-[#1d4ed8] dark:text-[#60a5fa]">
             Profil Organisasi SMA YPVDP
           </p>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111827] dark:text-[#f2efe4] leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc] leading-tight">
             {about.introTitle}
           </h1>
-          <p className="text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+          <p className="text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
             {about.introParagraph1}
           </p>
           {about.introParagraph2 && (
-            <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+            <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
               {about.introParagraph2}
             </p>
           )}
         </div>
 
-        <div className="lg:col-span-5 clay-card rounded-2xl p-6 sm:p-7 space-y-4">
+        <div className="lg:col-span-5 skeuo-card rounded-2xl p-6 sm:p-8 space-y-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-extrabold text-[#111827] dark:text-[#f2efe4]">
+            <h2 className="text-sm font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
               {about.charterPeriodLabel}
             </h2>
-            <span className="w-12 h-1.5 rounded-full retro-stripe-bar shrink-0" aria-hidden="true" />
+            <span className="w-10 h-1.5 rounded-full retro-stripe-bar shrink-0" aria-hidden="true" />
           </div>
-          <dl className="divide-y divide-[#dde3ec] dark:divide-[#242e47] text-sm">
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#566782] dark:text-[#9aa8c4]">Ekstrakurikuler</dt>
-              <dd className="font-bold text-[#111827] dark:text-[#f2efe4] text-right">
-                {about.organizationName}
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#566782] dark:text-[#9aa8c4]">Ketua Ekskul</dt>
-              <dd className="font-bold text-[#111827] dark:text-[#f2efe4] text-right">
-                {about.chairpersonName}
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#566782] dark:text-[#9aa8c4]">Fokus Utama</dt>
-              <dd className="font-bold text-[#111827] dark:text-[#f2efe4] text-right">
-                {about.coreFocus}
-              </dd>
-            </div>
-            <div className="py-2.5 flex justify-between gap-4">
-              <dt className="text-[#566782] dark:text-[#9aa8c4]">Platform Utama</dt>
-              <dd className="font-bold text-[#111827] dark:text-[#f2efe4] text-right">
-                {about.primaryPlatform}
-              </dd>
-            </div>
+          <dl className="space-y-2.5 text-sm">
+            {[
+              { label: 'Ekstrakurikuler', value: about.organizationName },
+              { label: 'Ketua Ekskul', value: about.chairpersonName },
+              { label: 'Fokus Utama', value: about.coreFocus },
+              { label: 'Platform Utama', value: about.primaryPlatform },
+            ].map((row) => (
+              <div
+                key={row.label}
+                className="px-4 py-3 rounded-xl skeuo-well flex justify-between gap-4"
+              >
+                <dt className="text-[#334155] dark:text-[#cbd5e1] font-medium whitespace-nowrap shrink-0">
+                  {row.label}
+                </dt>
+                <dd className="font-extrabold text-[#0b1322] dark:text-[#f8fafc] text-right">
+                  {row.value}
+                </dd>
+              </div>
+            ))}
           </dl>
         </div>
       </section>
 
       {/* B. Peluang Proyek */}
       {about.possibilities.length > 0 && activePossibility && (
-        <section id="possibilities" className="space-y-6">
+        <section id="possibilities" className="space-y-7 scroll-mt-24">
           <div className="space-y-2 max-w-2xl">
-            <p className="font-serif italic text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
+            <p className="font-serif italic text-sm font-bold text-[#1d4ed8] dark:text-[#60a5fa]">
               Bidang Rekayasa Terapan
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
-              Peluang & Contoh Proyek
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc]">
+              Peluang &amp; Contoh Proyek
             </h2>
-            <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
-              Jelajahi berbagai inovasi teknologi yang dirancang dan dirakit oleh
-              anggota VECTOR di bidang robotika maupun penginderaan cerdas.
+            <p className="text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
+              Pilih bidang di sebelah kiri untuk meninjau inovasi dan perangkat
+              keras utamanya.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
             <div className="lg:col-span-5 space-y-3">
               {about.possibilities.map((item, idx) => {
                 const active = item.id === activePossibility.id;
@@ -153,27 +151,27 @@ export function AboutPage({
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedPossibility(item.id)}
-                    className={`w-full text-left p-4 rounded-xl transition-all ${
+                    className={`w-full text-left p-4.5 rounded-xl transition-all ${
                       active
-                        ? 'btn-tactile text-white'
-                        : 'clay-card clay-card-interactive text-[#111827] dark:text-[#f2efe4]'
+                        ? 'skeuo-btn-primary text-white'
+                        : 'skeuo-card skeuo-card-interactive text-[#0b1322] dark:text-[#f8fafc]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-3">
                       <span
                         aria-hidden="true"
-                        className="w-5 h-1.5 rounded-full shrink-0"
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
                         style={{
-                          backgroundColor: active ? '#f5a623' : accent.barColor,
+                          backgroundColor: active ? '#fbbf24' : accent.barColor,
                         }}
                       />
-                      <span className="text-sm font-bold">{item.title}</span>
+                      <span className="text-sm font-extrabold">{item.title}</span>
                     </div>
                     <div
-                      className={`text-xs mt-1.5 pl-7 ${
+                      className={`text-xs font-medium mt-1.5 pl-5.5 ${
                         active
                           ? 'text-[#dbeafe]'
-                          : 'text-[#566782] dark:text-[#9aa8c4]'
+                          : 'text-[#334155] dark:text-[#cbd5e1]'
                       }`}
                     >
                       {item.focus}
@@ -183,24 +181,24 @@ export function AboutPage({
               })}
             </div>
 
-            <div className="lg:col-span-7 clay-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div className="lg:col-span-7 skeuo-card rounded-2xl p-7 sm:p-9 flex flex-col justify-between space-y-6">
               <div className="space-y-3">
-                <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
-                <div className="font-serif italic text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
+                <div className="w-12 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+                <div className="font-serif italic text-sm font-bold text-[#1d4ed8] dark:text-[#60a5fa]">
                   {activePossibility.focus}
                 </div>
-                <h3 className="text-2xl font-bold text-[#111827] dark:text-[#f2efe4]">
+                <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
                   {activePossibility.title}
                 </h3>
-                <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+                <p className="text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
                   {activePossibility.summary}
                 </p>
               </div>
-              <div className="border-t border-[#dde3ec] dark:border-[#242e47] pt-4 space-y-1">
-                <div className="text-xs font-bold text-[#4b5c78] dark:text-[#9aa8c4]">
+              <div className="px-4 py-3.5 rounded-xl skeuo-well space-y-1">
+                <div className="text-xs font-extrabold text-[#334155] dark:text-[#cbd5e1]">
                   Perangkat Keras Utama
                 </div>
-                <div className="font-serif text-sm font-semibold text-[#111827] dark:text-[#f2efe4]">
+                <div className="font-serif text-sm font-bold text-[#0b1322] dark:text-[#f8fafc]">
                   {activePossibility.hardware}
                 </div>
               </div>
@@ -211,22 +209,33 @@ export function AboutPage({
 
       {/* C. Peta Jalan Belajar */}
       {about.roadmapStages.length > 0 && activeStage && (
-        <section id="roadmap" className="space-y-6">
-          <div className="space-y-2 max-w-2xl">
-            <p className="font-serif italic text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
-              Perkembangan Kompetensi Terstruktur
-            </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
-              Peta Jalan Belajar
-            </h2>
-            <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
-              Setiap anggota menempuh tahapan pembelajaran terstruktur, dari
-              dasar elektronika hingga pengembangan dan peluncuran produk
-              teknologi. Pilih tahap untuk melihat materinya.
-            </p>
+        <section id="roadmap" className="space-y-7 scroll-mt-24">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <p className="font-serif italic text-sm font-bold text-[#1d4ed8] dark:text-[#60a5fa]">
+                Perkembangan Kompetensi Terstruktur
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc]">
+                Peta Jalan Belajar
+              </h2>
+            </div>
+            <div className="w-full sm:w-56 space-y-1.5">
+              <div className="flex justify-between text-xs font-extrabold text-[#334155] dark:text-[#cbd5e1] tabular-nums">
+                <span>Tahap Terpilih</span>
+                <span>
+                  {safeStageIdx + 1}/{about.roadmapStages.length}
+                </span>
+              </div>
+              <div className="h-2.5 rounded-full skeuo-well p-0.5 overflow-hidden">
+                <div
+                  className="h-full rounded-full retro-stripe-bar transition-all duration-300"
+                  style={{ width: `${stageProgressPct}%` }}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
             {about.roadmapStages.map((stage, idx) => {
               const active = safeStageIdx === idx;
               const accent = getRetroAccent(idx);
@@ -235,27 +244,29 @@ export function AboutPage({
                   key={`${stage.stage}-${idx}`}
                   type="button"
                   onClick={() => setSelectedStage(idx)}
-                  className={`p-4 rounded-xl text-left transition-all ${
+                  className={`p-4.5 rounded-xl text-left transition-all ${
                     active
-                      ? 'btn-tactile text-white'
-                      : 'clay-card clay-card-interactive text-[#111827] dark:text-[#f2efe4]'
+                      ? 'skeuo-btn-primary text-white'
+                      : 'skeuo-card skeuo-card-interactive text-[#0b1322] dark:text-[#f8fafc]'
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="inline-block w-6 h-1.5 rounded-full mb-2"
-                    style={{
-                      backgroundColor: active ? '#f5a623' : accent.barColor,
-                    }}
-                  />
-                  <div
-                    className={`font-serif text-xs font-bold tabular-nums ${
-                      active ? 'text-[#f2efe4]' : accent.textClass
-                    }`}
-                  >
-                    Tahap {stage.stage}
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span
+                      className={`font-serif text-xs font-bold tabular-nums ${
+                        active ? 'text-[#dbeafe]' : accent.textClass
+                      }`}
+                    >
+                      Tahap {stage.stage}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="w-2 h-2 rounded-full"
+                      style={{
+                        backgroundColor: active ? '#fbbf24' : accent.barColor,
+                      }}
+                    />
                   </div>
-                  <div className="text-xs sm:text-sm font-bold mt-1 leading-snug">
+                  <div className="text-xs sm:text-sm font-extrabold leading-snug">
                     {stage.title}
                   </div>
                 </button>
@@ -263,8 +274,8 @@ export function AboutPage({
             })}
           </div>
 
-          <div className="clay-card rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 space-y-2">
+          <div className="skeuo-card rounded-2xl p-7 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-2.5">
               <div
                 className={`font-serif text-sm font-bold ${
                   getRetroAccent(safeStageIdx).textClass
@@ -272,24 +283,24 @@ export function AboutPage({
               >
                 Tahap {activeStage.stage} · {activeStage.duration}
               </div>
-              <h3 className="text-2xl font-bold text-[#111827] dark:text-[#f2efe4]">
+              <h3 className="text-2xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
                 {activeStage.title}
               </h3>
-              <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+              <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
                 {activeStage.summary}
               </p>
             </div>
-            <div className="lg:col-span-7 space-y-2.5">
-              <div className="text-xs font-bold text-[#111827] dark:text-[#f2efe4]">
+            <div className="lg:col-span-7 space-y-3">
+              <div className="text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
                 Capaian Pembelajaran Utama
               </div>
-              <ul className="divide-y divide-[#dde3ec] dark:divide-[#242e47] border-t border-[#dde3ec] dark:border-[#242e47]">
+              <ul className="space-y-2.5">
                 {activeStage.topics.map((topic, idx) => (
                   <li
                     key={idx}
-                    className="py-3 text-sm text-[#111827] dark:text-[#f2efe4] flex items-start gap-3"
+                    className="px-4 py-3 rounded-xl skeuo-well text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] flex items-center gap-3"
                   >
-                    <span className="font-serif text-xs font-bold text-[#2563eb] dark:text-[#60a5fa] mt-0.5 tabular-nums">
+                    <span className="font-serif text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] tabular-nums shrink-0">
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span>{topic}</span>
@@ -301,20 +312,20 @@ export function AboutPage({
         </section>
       )}
 
-      {/* D. Proyek Pertama: Gantungan Kunci OLED 0,96" (Tampilan Piksel Non-Teks) */}
+      {/* D. Proyek Pertama: Gantungan Kunci OLED 0,96" */}
       <section
         id="keychain"
-        className="clay-card rounded-2xl p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+        className="skeuo-card rounded-2xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center scroll-mt-24"
       >
         <div className="lg:col-span-6 space-y-4">
-          <div className="w-16 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
-          <p className="font-serif italic text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
+          <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
+          <p className="font-serif italic text-sm font-bold text-[#1d4ed8] dark:text-[#60a5fa]">
             Proyek Pengenalan Pertama
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc]">
             {about.keychainTitle}
           </h2>
-          <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
             {about.keychainDescription}
           </p>
           {about.keychainProjectSlug && (
@@ -325,7 +336,7 @@ export function AboutPage({
                   e.preventDefault();
                   onNavigate(`/projects/${about.keychainProjectSlug}`);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-white btn-tactile"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-extrabold text-white skeuo-btn-primary"
               >
                 <span>Baca Spesifikasi Lengkap</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -334,10 +345,10 @@ export function AboutPage({
           )}
         </div>
 
-        {/* Simulasi Interaktif Layar OLED 0,96" dalam Housing Claymorphic */}
+        {/* Simulasi Interaktif Layar OLED 0,96" dalam Housing Skeuomorphic */}
         {about.oledScreens.length > 0 && activeOled && (
           <div className="lg:col-span-6 flex flex-col items-center">
-            <div className="w-full max-w-sm oled-housing rounded-2xl p-5 sm:p-6 space-y-5 text-white">
+            <div className="w-full max-w-sm oled-housing rounded-2xl p-6 space-y-5 text-white">
               <div className="flex items-center justify-between text-[11px] font-serif tracking-wider text-[#93c5fd]">
                 <span>OLED 0.96&quot; SSD1306</span>
                 <span>GND · VCC · SCL · SDA</span>
@@ -353,11 +364,11 @@ export function AboutPage({
                   onClick={() =>
                     setOledMode((prev) => (prev + 1) % about.oledScreens.length)
                   }
-                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#111827] bg-[#f2efe4] hover:bg-white transition-all shadow-[0_4px_10px_rgba(0,0,0,0.35),inset_0_2px_4px_rgba(255,255,255,0.9)] active:translate-y-px whitespace-nowrap shrink-0"
+                  className="px-4 py-2.5 rounded-xl text-xs font-extrabold text-white skeuo-btn-coral whitespace-nowrap shrink-0"
                 >
                   Ganti Tampilan
                 </button>
-                <span className="font-serif text-xs text-[#f5b82e] tabular-nums whitespace-nowrap shrink-0">
+                <span className="font-serif text-xs font-bold text-[#fbbf24] tabular-nums whitespace-nowrap shrink-0">
                   {safeOledIdx + 1}/{about.oledScreens.length} · {activeOled.label}
                 </span>
               </div>
@@ -367,30 +378,25 @@ export function AboutPage({
       </section>
 
       {/* E. Program Kerja Tahunan 2027 */}
-      <section id="programs" className="space-y-8">
+      <section id="programs" className="space-y-8 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <p className="font-serif italic text-sm font-bold text-[#2563eb] dark:text-[#60a5fa]">
+            <p className="font-serif italic text-sm font-bold text-[#1d4ed8] dark:text-[#60a5fa]">
               Jadwal Resmi Periode 2027
             </p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] dark:text-[#f2efe4]">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc]">
               Program Kerja Tahunan 2027
             </h2>
-            <p className="text-sm sm:text-base text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
-              Program kerja resmi yang membimbing pelatihan teknis anggota,
-              proyek inovasi kelompok, media sosial edukatif, serta web
-              portofolio pribadi setiap anggota.
-            </p>
           </div>
           {about.workProgramPdfUrl && (
             <a
               href={about.workProgramPdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold text-[#111827] dark:text-[#f2efe4] btn-tactile-secondary whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc] skeuo-btn-key whitespace-nowrap shrink-0"
             >
               <FileText
-                className="w-4 h-4 text-[#2563eb] dark:text-[#60a5fa]"
+                className="w-4 h-4 text-[#1d4ed8] dark:text-[#60a5fa]"
                 aria-hidden="true"
               />
               <span>Dokumen PDF Resmi 2027</span>
@@ -398,52 +404,45 @@ export function AboutPage({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
           {about.workPrograms.map((prog, idx) => {
             const accent = getRetroAccent(idx);
             return (
               <div
                 key={`${prog.number}-${idx}`}
-                className="clay-card rounded-2xl p-6 sm:p-7 space-y-4 flex flex-col justify-between"
+                className="skeuo-card rounded-2xl p-6 sm:p-8 space-y-4 flex flex-col justify-between"
               >
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-4 text-xs">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="w-6 h-1.5 rounded-full shrink-0"
-                        style={{ backgroundColor: accent.barColor }}
-                      />
-                      <span
-                        className={`font-serif text-sm font-bold tabular-nums ${accent.textClass}`}
-                      >
-                        Program {prog.number}
-                      </span>
-                    </div>
-                    <span className="font-bold text-[#111827] dark:text-[#f2efe4]">
+                    <span
+                      className={`px-3 py-1 rounded-lg skeuo-well font-serif text-xs font-bold tabular-nums ${accent.textClass}`}
+                    >
+                      Program {prog.number}
+                    </span>
+                    <span className="font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
                       {prog.period}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-[#111827] dark:text-[#f2efe4] leading-snug">
+                  <h3 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] leading-snug">
                     {prog.title}
                   </h3>
-                  <div className="space-y-2 text-sm text-[#4b5c78] dark:text-[#9aa8c4] leading-relaxed">
+                  <div className="space-y-2.5 text-sm text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
                     <p>
-                      <strong className="text-[#111827] dark:text-[#f2efe4] font-bold">
+                      <strong className="text-[#0b1322] dark:text-white font-extrabold">
                         Tujuan:{' '}
                       </strong>
                       {prog.objectives}
                     </p>
                     <p>
-                      <strong className="text-[#111827] dark:text-[#f2efe4] font-bold">
+                      <strong className="text-[#0b1322] dark:text-white font-extrabold">
                         Sasaran:{' '}
                       </strong>
                       {prog.outcomes}
                     </p>
                   </div>
                 </div>
-                <div className="pt-3 border-t border-[#dde3ec] dark:border-[#242e47] text-xs text-[#566782] dark:text-[#9aa8c4]">
-                  Pembina & Penanggung Jawab: {prog.mentor}
+                <div className="pt-3 border-t border-slate-300/50 dark:border-white/10 text-xs font-bold text-[#334155] dark:text-[#cbd5e1]">
+                  Pembina &amp; Penanggung Jawab: {prog.mentor}
                 </div>
               </div>
             );
