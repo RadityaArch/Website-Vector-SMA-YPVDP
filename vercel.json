@@ -27,7 +27,7 @@
       "destination": "/api/index.ts"
     },
     {
-      "source": "/((?!api/|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$).*)",
+      "source": "/((?!api/|robots\\.txt$|sitemap\\.xml$|favicon\\.ico$|google[a-f0-9]+\\.html$).*)",
       "destination": "/index.html"
     }
   ]
