@@ -1,4 +1,4 @@
-import { LayoutGrid, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import type { AboutConfig } from '../types.ts';
 import { useEdit } from '../contexts/EditContext.tsx';
 import { PageCanvasLayer } from '../components/PageCanvasLayer.tsx';
@@ -23,9 +23,6 @@ export function AboutPage({
   onOpenEditor,
 }: AboutPageProps) {
   const edit = useEdit();
-  const isEditingAboutCanvas = Boolean(
-    isEditor && edit?.canvasEditPage === 'about'
-  );
 
   const handleQuickJump = (e: React.MouseEvent, anchor: string) => {
     const target =
@@ -69,26 +66,6 @@ export function AboutPage({
           </button>
         )}
       </div>
-
-      {/* Bilah Pintasan Kanvas Bebas untuk Editor */}
-      {isEditor && !isEditingAboutCanvas && (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl skeuo-well">
-          <span className="text-xs font-bold text-[#334155] dark:text-[#cbd5e1]">
-            Semua bagian di halaman Tentang bebas digeser, diubah ukuran,
-            ditambah blok teks/gambar/tombol, atau dihapus lewat Kanvas Tentang.
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => edit?.setCanvasEditPage('about')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold text-white skeuo-btn-coral"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />
-              Atur Tata Letak Kanvas
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Kanvas Terpadu Halaman Tentang */}
       <section aria-label="Konten Halaman Tentang VECTOR">

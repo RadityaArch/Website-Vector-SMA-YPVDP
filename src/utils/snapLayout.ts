@@ -140,7 +140,7 @@ export const DEFAULT_ABOUT_CANVAS_BLOCKS: CanvasBlock[] = [
     xPct: 0,
     yPx: 576,
     wPct: 100,
-    hPx: 672,
+    hPx: 752,
     zIndex: 11,
     text: '',
     subtitle: '',
@@ -154,9 +154,9 @@ export const DEFAULT_ABOUT_CANVAS_BLOCKS: CanvasBlock[] = [
     page: 'about',
     type: 'about-roadmap-widget',
     xPct: 0,
-    yPx: 1296,
+    yPx: 1392,
     wPct: 100,
-    hPx: 720,
+    hPx: 768,
     zIndex: 12,
     text: '',
     subtitle: '',
@@ -170,7 +170,7 @@ export const DEFAULT_ABOUT_CANVAS_BLOCKS: CanvasBlock[] = [
     page: 'about',
     type: 'about-keychain-widget',
     xPct: 0,
-    yPx: 2064,
+    yPx: 2224,
     wPct: 100,
     hPx: 512,
     zIndex: 13,
@@ -186,7 +186,7 @@ export const DEFAULT_ABOUT_CANVAS_BLOCKS: CanvasBlock[] = [
     page: 'about',
     type: 'about-programs-widget',
     xPct: 0,
-    yPx: 2624,
+    yPx: 2784,
     wPct: 100,
     hPx: 960,
     zIndex: 14,
@@ -444,9 +444,9 @@ export function createStarterCanvasBlock(params: {
           : params.type === 'about-intro-widget'
             ? 512
             : params.type === 'about-possibilities-widget'
-              ? 672
+              ? 752
               : params.type === 'about-roadmap-widget'
-                ? 720
+                ? 768
                 : params.type === 'about-keychain-widget'
                   ? 512
                   : params.type === 'about-programs-widget'

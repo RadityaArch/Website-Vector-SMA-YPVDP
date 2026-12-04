@@ -160,7 +160,7 @@ export function AboutEditorTab({
         />
 
         {trimmed && (
-          <div className="w-40 aspect-[4/3] rounded-xl overflow-hidden bg-white dark:bg-[#0f1522] border border-slate-300/60 dark:border-white/10 p-1">
+          <div className="w-full max-w-sm sm:max-w-md aspect-[16/10] sm:aspect-[16/9] rounded-xl overflow-hidden bg-white dark:bg-[#0f1522] border border-slate-300/60 dark:border-white/10 p-1.5 shadow-sm">
             <SmartImage
               src={trimmed}
               alt={params.altText}

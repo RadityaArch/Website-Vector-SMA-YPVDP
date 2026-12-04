@@ -339,16 +339,8 @@ export function AboutSectionWidget({
                 isWide ? 'lg:col-span-7' : ''
               } skeuo-card rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-5 text-[#0b1322] dark:text-[#f8fafc]`}
             >
-              <div
-                className={`grid grid-cols-1 ${
-                  possibilityImage ? 'md:grid-cols-12 gap-5 items-start' : ''
-                }`}
-              >
-                <div
-                  className={`${
-                    possibilityImage ? 'md:col-span-7' : ''
-                  } space-y-3`}
-                >
+              <div className="space-y-4">
+                <div className="space-y-3">
                   <div
                     className="w-12 h-1.5 rounded-full retro-stripe-bar"
                     aria-hidden="true"
@@ -365,8 +357,8 @@ export function AboutSectionWidget({
                 </div>
 
                 {possibilityImage && (
-                  <div className="md:col-span-5">
-                    <div className="aspect-[4/3] rounded-xl skeuo-well p-1.5 overflow-hidden">
+                  <div className="w-full rounded-2xl skeuo-well p-2 overflow-hidden shadow-inner">
+                    <div className="w-full aspect-[16/9] sm:aspect-[21/9] min-h-[220px] sm:min-h-[280px] max-h-[380px] rounded-xl overflow-hidden bg-slate-900/5 dark:bg-black/20">
                       <SmartImage
                         src={possibilityImage}
                         alt={activePossibility.title}
@@ -512,61 +504,122 @@ export function AboutSectionWidget({
 
             <div
               className={`skeuo-card rounded-2xl p-6 sm:p-8 grid grid-cols-1 ${
-                isWide ? 'lg:grid-cols-12 gap-7' : 'gap-6'
-              } items-start text-[#0b1322] dark:text-[#f8fafc]`}
+                stageImage && isWide
+                  ? 'lg:grid-cols-12 gap-8 items-center'
+                  : isWide
+                    ? 'lg:grid-cols-12 gap-7 items-start'
+                    : 'gap-6'
+              } text-[#0b1322] dark:text-[#f8fafc]`}
             >
-              <div className={`${isWide ? 'lg:col-span-5' : ''} space-y-3`}>
-                <div
-                  className={`font-serif text-sm font-bold ${
-                    getRetroAccent(safeStageIdx).textClass
-                  }`}
-                >
-                  Tahap {activeStage.stage} · {activeStage.duration}
-                </div>
-                <h3 className="text-2xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-                  {activeStage.title}
-                </h3>
-                <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
-                  {activeStage.summary}
-                </p>
-                {stageImage && (
-                  <div className="pt-1">
-                    <div className="aspect-[16/10] max-h-44 rounded-xl skeuo-well p-1.5 overflow-hidden">
+              {stageImage ? (
+                <>
+                  <div
+                    className={`${
+                      isWide ? 'lg:col-span-6' : ''
+                    } space-y-4 ${isWide ? '' : 'order-1'}`}
+                  >
+                    <div className="space-y-2">
+                      <div
+                        className={`font-serif text-sm font-bold ${
+                          getRetroAccent(safeStageIdx).textClass
+                        }`}
+                      >
+                        Tahap {activeStage.stage} · {activeStage.duration}
+                      </div>
+                      <h3 className="text-2xl sm:text-3xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
+                        {activeStage.title}
+                      </h3>
+                      <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
+                        {activeStage.summary}
+                      </p>
+                    </div>
+
+                    <div className="space-y-2.5 pt-1">
+                      <EditableText
+                        as="div"
+                        target={{
+                          kind: 'pageText',
+                          key: 'about.roadmapOutcomesTitle',
+                          label: 'Judul Daftar Capaian Pembelajaran',
+                          fallback: 'Capaian Pembelajaran Utama',
+                        }}
+                        className="text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc]"
+                      />
+                      <ul className="space-y-2">
+                        {activeStage.topics.map((topic, idx) => (
+                          <li
+                            key={idx}
+                            className="px-3.5 py-2.5 rounded-xl skeuo-well text-xs sm:text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] flex items-center gap-3"
+                          >
+                            <span className="font-serif text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] tabular-nums shrink-0">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span className="leading-snug">{topic}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`${
+                      isWide ? 'lg:col-span-6' : ''
+                    } ${isWide ? '' : 'order-2'}`}
+                  >
+                    <div className="w-full aspect-[4/3] sm:aspect-[16/11] min-h-[260px] sm:min-h-[320px] max-h-[440px] rounded-2xl skeuo-well p-2 overflow-hidden shadow-inner flex flex-col justify-center bg-slate-900/5 dark:bg-black/20">
                       <SmartImage
                         src={stageImage}
                         alt={`Tahap ${activeStage.stage}: ${activeStage.title}`}
-                        className="w-full h-full object-cover rounded-lg"
+                        className="w-full h-full object-cover rounded-xl"
                       />
                     </div>
                   </div>
-                )}
-              </div>
-
-              <div className={`${isWide ? 'lg:col-span-7' : ''} space-y-3`}>
-                <EditableText
-                  as="div"
-                  target={{
-                    kind: 'pageText',
-                    key: 'about.roadmapOutcomesTitle',
-                    label: 'Judul Daftar Capaian Pembelajaran',
-                    fallback: 'Capaian Pembelajaran Utama',
-                  }}
-                  className="text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc]"
-                />
-                <ul className="space-y-2.5">
-                  {activeStage.topics.map((topic, idx) => (
-                    <li
-                      key={idx}
-                      className="px-4 py-3 rounded-xl skeuo-well text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] flex items-center gap-3"
+                </>
+              ) : (
+                <>
+                  <div className={`${isWide ? 'lg:col-span-5' : ''} space-y-3`}>
+                    <div
+                      className={`font-serif text-sm font-bold ${
+                        getRetroAccent(safeStageIdx).textClass
+                      }`}
                     >
-                      <span className="font-serif text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] tabular-nums shrink-0">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span>{topic}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                      Tahap {activeStage.stage} · {activeStage.duration}
+                    </div>
+                    <h3 className="text-2xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
+                      {activeStage.title}
+                    </h3>
+                    <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
+                      {activeStage.summary}
+                    </p>
+                  </div>
+
+                  <div className={`${isWide ? 'lg:col-span-7' : ''} space-y-3`}>
+                    <EditableText
+                      as="div"
+                      target={{
+                        kind: 'pageText',
+                        key: 'about.roadmapOutcomesTitle',
+                        label: 'Judul Daftar Capaian Pembelajaran',
+                        fallback: 'Capaian Pembelajaran Utama',
+                      }}
+                      className="text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc]"
+                    />
+                    <ul className="space-y-2.5">
+                      {activeStage.topics.map((topic, idx) => (
+                        <li
+                          key={idx}
+                          className="px-4 py-3 rounded-xl skeuo-well text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] flex items-center gap-3"
+                        >
+                          <span className="font-serif text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] tabular-nums shrink-0">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <span>{topic}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
+              )}
             </div>
           </>
         ) : (
