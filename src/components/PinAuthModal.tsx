@@ -66,18 +66,18 @@ export function PinAuthModal({
       aria-modal="true"
       aria-label="Input PIN"
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1d37]/60 dark:bg-black/75 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070b14]/75 p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xs clay-card rounded-2xl p-5 space-y-3.5"
+        className="w-full max-w-xs skeuo-card rounded-2xl p-5 space-y-3.5"
       >
         <div className="flex justify-end">
           <button
             type="button"
             onClick={handleClose}
             aria-label="Tutup"
-            className="w-9 h-9 rounded-xl clay-inset flex items-center justify-center text-[#456084] dark:text-[#9aa8c4] hover:text-[#111827] dark:hover:text-[#f2efe4] transition-colors"
+            className="w-9 h-9 rounded-xl skeuo-well flex items-center justify-center text-[#456084] dark:text-[#9aa8c4] hover:text-[#111827] dark:hover:text-[#f2efe4] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -98,7 +98,7 @@ export function PinAuthModal({
                 setHasError(false);
                 setPin(e.target.value.replace(/[^0-9]/g, ''));
               }}
-              className={`w-full h-14 px-4 rounded-xl clay-inset font-sans text-xl tracking-[0.3em] text-[#111827] dark:text-[#f2efe4] focus:outline-2 ${
+              className={`w-full h-14 px-4 rounded-xl skeuo-well font-sans text-xl tracking-[0.3em] text-[#111827] dark:text-[#f2efe4] focus:outline-2 ${
                 hasError
                   ? 'border border-[#e0242d] bg-[#fef2f2] dark:bg-[#450a0a]/60 focus:outline-[#e0242d]'
                   : 'focus:outline-[#2563eb] dark:focus:outline-[#33c7f2]'
@@ -107,7 +107,7 @@ export function PinAuthModal({
           </div>
 
           <div
-            className="clay-inset rounded-xl p-2.5 grid grid-cols-3 gap-2.5 select-none"
+            className="skeuo-well rounded-xl p-2.5 grid grid-cols-3 gap-2.5 select-none"
             aria-label="Papan angka"
           >
             {KEYPAD_DIGITS.map((digit) => (
@@ -142,7 +142,7 @@ export function PinAuthModal({
               type="submit"
               disabled={submitting}
               aria-label="Masuk"
-              className="h-12 rounded-xl btn-tactile flex items-center justify-center text-white disabled:opacity-60"
+              className="h-12 rounded-xl skeuo-btn-primary flex items-center justify-center text-white disabled:opacity-60"
             >
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>

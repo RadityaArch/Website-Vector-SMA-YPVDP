@@ -36,7 +36,7 @@ test('buildCanonicalUrl normalizes trailing slashes cleanly', () => {
 test('resolveAbsoluteAssetUrl avoids invalid media:// or data: URLs for social OG cards', () => {
   assert.equal(
     resolveAbsoluteAssetUrl('media://uploaded-photo', 'https://vectorypvdp.vercel.app'),
-    'https://vectorypvdp.vercel.app/src/assets/images/hero_vector_robotics_workshop_1796231292950.jpg'
+    'https://vectorypvdp.vercel.app/assets/aistudio/IMG-20261121-WA0000_3ca5ff4c.jpg'
   );
   assert.equal(
     resolveAbsoluteAssetUrl('/images/project-oled-keychain.svg', 'https://vectorypvdp.vercel.app'),

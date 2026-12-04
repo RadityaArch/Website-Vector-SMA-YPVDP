@@ -59,17 +59,24 @@ export function SmartImage({
     };
   }, [src]);
 
+  const isMediaUri = src.startsWith('media://');
+  const effectiveSrc = isMediaUri ? resolvedSrc : src;
+
   // While async resolving media:// from Firestore, avoid flashing fallback text/icons
-  if (src.startsWith('media://') && !resolvedSrc && !failed) {
+  if (isMediaUri && !effectiveSrc && !failed) {
     return (
       <div
         aria-hidden="true"
-        className={`bg-gradient-to-br from-[#d9e2ef] to-[#c7d3e6] dark:from-[#151b2b] dark:to-[#0f1422] ${className}`}
+        className={`${
+          hideFallbackContent
+            ? 'bg-gradient-to-br from-[#0e1526] via-[#152344] to-[#0a0d16]'
+            : 'bg-gradient-to-br from-[#d9e2ef] to-[#c7d3e6] dark:from-[#151b2b] dark:to-[#0f1422]'
+        } ${className}`}
       />
     );
   }
 
-  if (!src || failed) {
+  if (!effectiveSrc || failed) {
     if (hideFallbackContent) {
       return (
         <div
@@ -95,7 +102,7 @@ export function SmartImage({
 
   return (
     <img
-      src={resolvedSrc}
+      src={effectiveSrc}
       alt={alt}
       referrerPolicy="no-referrer"
       loading={eager ? 'eager' : 'lazy'}

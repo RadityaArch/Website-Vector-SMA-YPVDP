@@ -7,6 +7,7 @@ import type {
   LandingConfig,
   ProjectItem,
   SiteContent,
+  StudioConfig,
 } from '../src/types.ts';
 import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from '../src/utils/content.ts';
 
@@ -119,6 +120,12 @@ export function updateLandingConfig(landing: LandingConfig): SiteContent {
 export function updateAboutConfig(about: AboutConfig): SiteContent {
   const current = readSiteContent();
   current.about = about;
+  return writeSiteContent(current);
+}
+
+export function updateStudioConfig(studio: StudioConfig): SiteContent {
+  const current = readSiteContent();
+  current.studio = studio;
   return writeSiteContent(current);
 }
 

@@ -4,6 +4,7 @@ import type {
   LandingConfig,
   ProjectItem,
   SiteContent,
+  StudioConfig,
 } from '../types.ts';
 import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './content.ts';
 import {
@@ -11,8 +12,10 @@ import {
   deleteProjectFromFirestore,
   fetchSiteContentFromFirestore,
   importSiteContentToFirestore,
+  isAuthorizedAdminUser,
   saveAboutToFirestore,
   saveLandingToFirestore,
+  saveStudioToFirestore,
   uploadImageToFirestore,
   upsertDocumentationToFirestore,
   upsertProjectToFirestore,
@@ -124,7 +127,15 @@ export async function fetchSiteContentFromApi(): Promise<SiteContent> {
 
 export async function fetchSiteContent(): Promise<SiteContent> {
   try {
-    const { content } = await fetchSiteContentFromFirestore();
+    const { content, isSeeded } = await fetchSiteContentFromFirestore();
+    if (!isSeeded) {
+      try {
+        return await fetchSiteContentFromApi();
+      } catch {
+        cachedLatestContent = content;
+        return content;
+      }
+    }
     cachedLatestContent = content;
     return content;
   } catch (firestoreError) {
@@ -163,25 +174,100 @@ export async function logoutEditor(): Promise<{ authenticated: boolean }> {
   });
 }
 
+async function canFallbackToLocalExpress(): Promise<boolean> {
+  try {
+    const health = await fetchServerHealth();
+    return Boolean(health.ok && !health.readOnlyStorage);
+  } catch {
+    return false;
+  }
+}
+
 export async function saveLandingConfig(
   landing: LandingConfig
-): Promise<{ content: SiteContent }> {
+): Promise<{ content: SiteContent; persistedTo: 'firestore' | 'local' }> {
+  if (isAuthorizedAdminUser()) {
+    const content = await saveLandingToFirestore(landing, cachedLatestContent);
+    cachedLatestContent = content;
+    return { content, persistedTo: 'firestore' };
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent }>('/api/content/landing', {
+      method: 'PUT',
+      body: JSON.stringify(landing),
+    });
+    const normalized = normalizeSiteContent(res.content);
+    cachedLatestContent = normalized;
+    return { content: normalized, persistedTo: 'local' };
+  }
   const content = await saveLandingToFirestore(landing, cachedLatestContent);
   cachedLatestContent = content;
-  return { content };
+  return { content, persistedTo: 'firestore' };
 }
 
 export async function saveAboutConfig(
   about: AboutConfig
-): Promise<{ content: SiteContent }> {
+): Promise<{ content: SiteContent; persistedTo: 'firestore' | 'local' }> {
+  if (isAuthorizedAdminUser()) {
+    const content = await saveAboutToFirestore(about, cachedLatestContent);
+    cachedLatestContent = content;
+    return { content, persistedTo: 'firestore' };
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent }>('/api/content/about', {
+      method: 'PUT',
+      body: JSON.stringify(about),
+    });
+    const normalized = normalizeSiteContent(res.content);
+    cachedLatestContent = normalized;
+    return { content: normalized, persistedTo: 'local' };
+  }
   const content = await saveAboutToFirestore(about, cachedLatestContent);
   cachedLatestContent = content;
-  return { content };
+  return { content, persistedTo: 'firestore' };
+}
+
+export async function saveStudioConfig(
+  studio: StudioConfig
+): Promise<{ content: SiteContent; persistedTo: 'firestore' | 'local' }> {
+  if (isAuthorizedAdminUser()) {
+    const content = await saveStudioToFirestore(studio, cachedLatestContent);
+    cachedLatestContent = content;
+    return { content, persistedTo: 'firestore' };
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent }>('/api/content/studio', {
+      method: 'PUT',
+      body: JSON.stringify(studio),
+    });
+    const normalized = normalizeSiteContent(res.content);
+    cachedLatestContent = normalized;
+    return { content: normalized, persistedTo: 'local' };
+  }
+  const content = await saveStudioToFirestore(studio, cachedLatestContent);
+  cachedLatestContent = content;
+  return { content, persistedTo: 'firestore' };
 }
 
 export async function createProject(
   project: Omit<ProjectItem, 'id' | 'slug'> & { id?: string; slug?: string }
 ): Promise<{ content: SiteContent; project: ProjectItem }> {
+  if (isAuthorizedAdminUser()) {
+    const res = await upsertProjectToFirestore(project, cachedLatestContent);
+    cachedLatestContent = res.content;
+    return res;
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent; project: ProjectItem }>(
+      '/api/projects',
+      {
+        method: 'POST',
+        body: JSON.stringify(project),
+      }
+    );
+    cachedLatestContent = normalizeSiteContent(res.content);
+    return { content: cachedLatestContent, project: res.project };
+  }
   const res = await upsertProjectToFirestore(project, cachedLatestContent);
   cachedLatestContent = res.content;
   return res;
@@ -190,6 +276,22 @@ export async function createProject(
 export async function updateProject(
   project: ProjectItem
 ): Promise<{ content: SiteContent; project: ProjectItem }> {
+  if (isAuthorizedAdminUser()) {
+    const res = await upsertProjectToFirestore(project, cachedLatestContent);
+    cachedLatestContent = res.content;
+    return res;
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent; project: ProjectItem }>(
+      `/api/projects/${encodeURIComponent(project.id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(project),
+      }
+    );
+    cachedLatestContent = normalizeSiteContent(res.content);
+    return { content: cachedLatestContent, project: res.project };
+  }
   const res = await upsertProjectToFirestore(project, cachedLatestContent);
   cachedLatestContent = res.content;
   return res;
@@ -198,6 +300,19 @@ export async function updateProject(
 export async function deleteProject(
   id: string
 ): Promise<{ content: SiteContent }> {
+  if (isAuthorizedAdminUser()) {
+    const content = await deleteProjectFromFirestore(id, cachedLatestContent);
+    cachedLatestContent = content;
+    return { content };
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent }>(
+      `/api/projects/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+    cachedLatestContent = normalizeSiteContent(res.content);
+    return { content: cachedLatestContent };
+  }
   const content = await deleteProjectFromFirestore(id, cachedLatestContent);
   cachedLatestContent = content;
   return { content };
@@ -206,6 +321,22 @@ export async function deleteProject(
 export async function createDocumentation(
   item: Omit<DocumentationItem, 'id'> & { id?: string }
 ): Promise<{ content: SiteContent; item: DocumentationItem }> {
+  if (isAuthorizedAdminUser()) {
+    const res = await upsertDocumentationToFirestore(item, cachedLatestContent);
+    cachedLatestContent = res.content;
+    return res;
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent; item: DocumentationItem }>(
+      '/api/documentation',
+      {
+        method: 'POST',
+        body: JSON.stringify(item),
+      }
+    );
+    cachedLatestContent = normalizeSiteContent(res.content);
+    return { content: cachedLatestContent, item: res.item };
+  }
   const res = await upsertDocumentationToFirestore(item, cachedLatestContent);
   cachedLatestContent = res.content;
   return res;
@@ -214,6 +345,22 @@ export async function createDocumentation(
 export async function updateDocumentation(
   item: DocumentationItem
 ): Promise<{ content: SiteContent; item: DocumentationItem }> {
+  if (isAuthorizedAdminUser()) {
+    const res = await upsertDocumentationToFirestore(item, cachedLatestContent);
+    cachedLatestContent = res.content;
+    return res;
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent; item: DocumentationItem }>(
+      `/api/documentation/${encodeURIComponent(item.id)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(item),
+      }
+    );
+    cachedLatestContent = normalizeSiteContent(res.content);
+    return { content: cachedLatestContent, item: res.item };
+  }
   const res = await upsertDocumentationToFirestore(item, cachedLatestContent);
   cachedLatestContent = res.content;
   return res;
@@ -222,6 +369,22 @@ export async function updateDocumentation(
 export async function deleteDocumentation(
   id: string
 ): Promise<{ content: SiteContent }> {
+  if (isAuthorizedAdminUser()) {
+    const content = await deleteDocumentationFromFirestore(
+      id,
+      cachedLatestContent
+    );
+    cachedLatestContent = content;
+    return { content };
+  }
+  if (await canFallbackToLocalExpress()) {
+    const res = await requestJson<{ content: SiteContent }>(
+      `/api/documentation/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    );
+    cachedLatestContent = normalizeSiteContent(res.content);
+    return { content: cachedLatestContent };
+  }
   const content = await deleteDocumentationFromFirestore(
     id,
     cachedLatestContent
@@ -230,7 +393,33 @@ export async function deleteDocumentation(
   return { content };
 }
 
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Gagal membaca berkas gambar.'));
+      }
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 export async function uploadImageFile(file: File): Promise<string> {
+  if (isAuthorizedAdminUser()) {
+    return uploadImageToFirestore(file);
+  }
+  if (await canFallbackToLocalExpress()) {
+    const dataUrl = await readFileAsDataUrl(file);
+    const res = await requestJson<{ url: string }>('/api/upload', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl, fileName: file.name }),
+    });
+    return res.url;
+  }
   return uploadImageToFirestore(file);
 }
 

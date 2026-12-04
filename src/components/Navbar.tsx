@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Lightbulb, Menu, X } from 'lucide-react';
 import type { ThemeMode } from '../utils/theme.ts';
+import { EditableText } from './EditableText.tsx';
 import { ThemeToggle } from './ThemeToggle.tsx';
 
 export type RoutePath =
@@ -19,21 +20,23 @@ interface NavbarProps {
 }
 
 const NAV_ITEMS: Array<{
+  textKey: string;
   label: string;
   path: string;
   match: RoutePath['page'][];
   highlighted?: boolean;
 }> = [
-  { label: 'Beranda', path: '/', match: ['home'] },
-  { label: 'Proyek', path: '/projects', match: ['projects', 'project-detail'] },
+  { textKey: 'nav.home', label: 'Beranda', path: '/', match: ['home'] },
+  { textKey: 'nav.projects', label: 'Proyek', path: '/projects', match: ['projects', 'project-detail'] },
   {
+    textKey: 'nav.ideas',
     label: 'Board of Ideas',
     path: '/ideas',
     match: ['ideas'],
     highlighted: true,
   },
-  { label: 'Dokumentasi', path: '/documentation', match: ['documentation'] },
-  { label: 'Tentang', path: '/about', match: ['about'] },
+  { textKey: 'nav.documentation', label: 'Dokumentasi', path: '/documentation', match: ['documentation'] },
+  { textKey: 'nav.about', label: 'Tentang', path: '/about', match: ['about'] },
 ];
 
 export function Navbar({
@@ -69,7 +72,15 @@ export function Navbar({
               className="w-full h-full object-contain rounded-lg scale-[1.28]"
             />
           </span>
-          <span>VECTOR</span>
+          <EditableText
+            nestedInInteractive
+            target={{
+              kind: 'pageText',
+              key: 'nav.brand',
+              label: 'Nama Brand Navbar',
+              fallback: 'VECTOR',
+            }}
+          />
         </a>
 
         {/* Zone 2: Centered navigation links (Board of Ideas highlighted in center) */}
@@ -102,7 +113,15 @@ export function Navbar({
                     }`}
                     aria-hidden="true"
                   />
-                  <span>{item.label}</span>
+                  <EditableText
+                    nestedInInteractive
+                    target={{
+                      kind: 'pageText',
+                      key: item.textKey,
+                      label: `Tautan ${item.label}`,
+                      fallback: item.label,
+                    }}
+                  />
                 </a>
               );
             }
@@ -122,7 +141,15 @@ export function Navbar({
                     : 'text-[#334155] dark:text-[#cbd5e1] hover:text-[#0b1322] dark:hover:text-white'
                 }`}
               >
-                {item.label}
+                <EditableText
+                  nestedInInteractive
+                  target={{
+                    kind: 'pageText',
+                    key: item.textKey,
+                    label: `Tautan ${item.label}`,
+                    fallback: item.label,
+                  }}
+                />
                 {active && (
                   <span
                     aria-hidden="true"
@@ -145,7 +172,15 @@ export function Navbar({
             }}
             className="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-extrabold text-white rounded-xl skeuo-btn-primary whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb]"
           >
-            Program 2027
+            <EditableText
+              nestedInInteractive
+              target={{
+                kind: 'pageText',
+                key: 'nav.cta',
+                label: 'Tombol Utama Navbar',
+                fallback: 'Program 2027',
+              }}
+            />
           </a>
           <button
             type="button"
@@ -193,7 +228,15 @@ export function Navbar({
                     aria-hidden="true"
                   />
                 )}
-                <span>{item.label}</span>
+                <EditableText
+                  nestedInInteractive
+                  target={{
+                    kind: 'pageText',
+                    key: item.textKey,
+                    label: `Tautan ${item.label}`,
+                    fallback: item.label,
+                  }}
+                />
               </a>
             );
           })}

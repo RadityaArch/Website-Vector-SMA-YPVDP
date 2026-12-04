@@ -12,6 +12,8 @@ import {
   IMAGE_COMPRESSION_STEPS,
   isAllowedImageMime,
   isValidInstagramUrl,
+  moveItemInOrder,
+  sortItemsByOrder,
 } from './media.ts';
 import type { DocumentationItem, ProjectItem } from '../types.ts';
 
@@ -92,7 +94,13 @@ test('filterProjectsByCategory and filterDocumentation filter accurately', () =>
   ];
 
   assert.equal(filterProjectsByCategory(sampleProjects, 'All').length, 2);
+  assert.equal(filterProjectsByCategory(sampleProjects, 'Featured').length, 1);
   assert.equal(filterProjectsByCategory(sampleProjects, 'Robotics').length, 1);
+
+  const reordered = sortItemsByOrder(sampleProjects, ['2', '1']);
+  assert.deepEqual(reordered.map((p) => p.id), ['2', '1']);
+  assert.deepEqual(moveItemInOrder(['2', '1'], '1', 'up'), ['1', '2']);
+  assert.deepEqual(moveItemInOrder(['2', '1'], '2', 'up'), ['2', '1']);
 
   const sampleDocs: DocumentationItem[] = [
     {
@@ -120,6 +128,7 @@ test('filterProjectsByCategory and filterDocumentation filter accurately', () =>
   ];
 
   assert.equal(filterDocumentation(sampleDocs, 'All').length, 2);
+  assert.equal(filterDocumentation(sampleDocs, 'Featured').length, 2);
   assert.equal(filterDocumentation(sampleDocs, 'Workshop').length, 1);
   assert.equal(filterDocumentation(sampleDocs, 'Videos').length, 1);
 });

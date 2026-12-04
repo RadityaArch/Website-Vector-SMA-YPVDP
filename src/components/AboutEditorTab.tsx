@@ -1,13 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
-import type { AboutConfig, OledPatternType, SiteContent } from '../types.ts';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Cloud, Plus, Save, Trash2, Upload } from 'lucide-react';
+import type {
+  AboutConfig,
+  KeychainMediaMode,
+  OledPatternType,
+  SiteContent,
+} from '../types.ts';
 import { saveAboutConfig } from '../utils/api.ts';
 import { OledPixelDisplay } from './OledPixelDisplay.tsx';
+import { SmartImage } from './SmartImage.tsx';
 
 interface AboutEditorTabProps {
   initialAbout: AboutConfig;
   busy: boolean;
   setBusy: (busy: boolean) => void;
+  canUploadDirectly?: boolean;
+  onConnectGoogle?: () => Promise<void>;
+  onUploadFile?: (file: File) => Promise<string>;
   onNotify: (msg: string) => void;
   onFail: (err: unknown) => void;
   onContentUpdated: (next: SiteContent) => void;
@@ -24,14 +33,17 @@ const OLED_PATTERN_OPTIONS: { value: OledPatternType; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full px-3.5 py-2.5 rounded-xl clay-inset text-sm text-[#111827] dark:text-[#f2efe4] placeholder:text-[#6e85a6] dark:placeholder:text-[#7c94b8] focus:border-[#2563eb] dark:focus:border-[#60a5fa] focus:outline-none';
+  'w-full px-3.5 py-2.5 rounded-xl skeuo-well text-sm font-medium text-[#0b1322] dark:text-[#f8fafc] placeholder:text-[#64748b] dark:placeholder:text-[#94a3b8] focus:outline-2 focus:outline-[#2563eb]';
 const labelClass =
-  'block text-xs font-bold text-[#1e3a8a] dark:text-[#93c5fd] mb-1.5';
+  'block text-xs font-extrabold text-[#1e3a8a] dark:text-[#93c5fd] mb-1.5';
 
 export function AboutEditorTab({
   initialAbout,
   busy,
   setBusy,
+  canUploadDirectly = false,
+  onConnectGoogle,
+  onUploadFile,
   onNotify,
   onFail,
   onContentUpdated,
@@ -39,7 +51,7 @@ export function AboutEditorTab({
   const [draft, setDraft] = useState<AboutConfig>(() =>
     structuredClone(initialAbout)
   );
-  const [section, setSection] = useState<AboutSubSection>('all');
+  const [section, setSection] = useState<AboutSubSection>('profile');
 
   useEffect(() => {
     setDraft(structuredClone(initialAbout));
@@ -56,7 +68,7 @@ export function AboutEditorTab({
       const res = await saveAboutConfig(draft);
       onContentUpdated(res.content);
       onNotify(
-        'Halaman Tentang dan metadata footer berhasil disimpan secara permanen ke Firebase Firestore.'
+        'Halaman Tentang dan metadata footer berhasil disimpan secara permanen.'
       );
     } catch (err) {
       onFail(err);
@@ -65,13 +77,108 @@ export function AboutEditorTab({
     }
   };
 
+  const handleUploadImageField = async (
+    e: ChangeEvent<HTMLInputElement>,
+    applyUrl: (url: string) => void
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !onUploadFile) return;
+    setBusy(true);
+    try {
+      const url = await onUploadFile(file);
+      applyUrl(url);
+      onNotify('Foto berhasil diunggah. Klik "Simpan Halaman Tentang" untuk menerapkannya.');
+    } catch (err) {
+      onFail(err);
+    } finally {
+      setBusy(false);
+      e.target.value = '';
+    }
+  };
+
+  const renderOptionalImageControl = (params: {
+    inputId: string;
+    label: string;
+    value: string;
+    altText: string;
+    onChangeUrl: (nextUrl: string) => void;
+  }) => {
+    const trimmed = params.value.trim();
+    return (
+      <div className="p-3.5 rounded-xl skeuo-well space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor={params.inputId} className="text-xs font-extrabold text-[#1e3a8a] dark:text-[#93c5fd]">
+            {params.label}
+          </label>
+          <div className="flex items-center gap-2">
+            {canUploadDirectly && onUploadFile ? (
+              <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold skeuo-btn-key text-[#1d4ed8] dark:text-[#60a5fa] cursor-pointer">
+                <Upload className="w-3 h-3" aria-hidden="true" />
+                Unggah Foto
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={busy}
+                  className="sr-only"
+                  onChange={(e) =>
+                    void handleUploadImageField(e, params.onChangeUrl)
+                  }
+                />
+              </label>
+            ) : (
+              onConnectGoogle && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void onConnectGoogle()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold skeuo-btn-key text-[#1d4ed8] dark:text-[#60a5fa]"
+                >
+                  <Cloud className="w-3 h-3" aria-hidden="true" />
+                  Login Google &amp; Unggah
+                </button>
+              )
+            )}
+            {trimmed && (
+              <button
+                type="button"
+                onClick={() => params.onChangeUrl('')}
+                className="text-[11px] font-bold text-[#b91c1c] dark:text-[#fca5a5] hover:underline"
+              >
+                Hapus Foto
+              </button>
+            )}
+          </div>
+        </div>
+
+        <input
+          id={params.inputId}
+          type="text"
+          placeholder="https://... atau /images/..."
+          value={params.value}
+          onChange={(e) => params.onChangeUrl(e.target.value)}
+          className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#0f1522] border border-slate-300/60 dark:border-white/10 text-xs font-medium text-[#0b1322] dark:text-[#f8fafc]"
+        />
+
+        {trimmed && (
+          <div className="w-40 aspect-[4/3] rounded-xl overflow-hidden bg-white dark:bg-[#0f1522] border border-slate-300/60 dark:border-white/10 p-1">
+            <SmartImage
+              src={trimmed}
+              alt={params.altText}
+              className="w-full h-full object-cover rounded-lg"
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const showSection = (target: Exclude<AboutSubSection, 'all'>) =>
     section === 'all' || section === target;
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-20">
       {/* Navigasi Sub-Bagian Halaman Tentang */}
-      <div className="clay-card rounded-2xl p-4">
+      <div className="skeuo-card rounded-2xl p-4">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[#5d7699] dark:text-[#93abd0] mb-2.5">
           Filter Bagian Halaman Tentang
         </div>
@@ -92,8 +199,8 @@ export function AboutEditorTab({
               onClick={() => setSection(item.id)}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
                 section === item.id
-                  ? 'btn-tactile text-white'
-                  : 'btn-tactile-secondary text-[#334e73] dark:text-[#cbdcf7] hover:text-[#0a1d37] dark:hover:text-white'
+                  ? 'skeuo-btn-primary text-white'
+                  : 'skeuo-btn-key text-[#334e73] dark:text-[#cbdcf7] hover:text-[#0a1d37] dark:hover:text-white'
               }`}
             >
               {item.label}
@@ -104,7 +211,7 @@ export function AboutEditorTab({
 
       {/* A. Profil & Identitas Organisasi + Footer */}
       {showSection('profile') && (
-        <section className="clay-card rounded-2xl p-5 space-y-5">
+        <section className="skeuo-card rounded-2xl p-5 space-y-5">
           <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
               A. Profil Organisasi & Deskripsi Footer
@@ -249,7 +356,7 @@ export function AboutEditorTab({
 
       {/* B. Peluang & Contoh Proyek */}
       {showSection('possibilities') && (
-        <section className="clay-card rounded-2xl p-5 space-y-5">
+        <section className="skeuo-card rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <div>
               <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
@@ -276,7 +383,7 @@ export function AboutEditorTab({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white skeuo-btn-key"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Peluang
@@ -381,6 +488,18 @@ export function AboutEditorTab({
                     className={`${inputClass} font-serif`}
                   />
                 </div>
+
+                {renderOptionalImageControl({
+                  inputId: `poss-img-${idx}`,
+                  label: `Foto Contoh Proyek #${idx + 1} (Opsional)`,
+                  value: item.imageUrl || '',
+                  altText: item.title || `Contoh Proyek #${idx + 1}`,
+                  onChangeUrl: (nextUrl) => {
+                    const next = [...draft.possibilities];
+                    next[idx] = { ...item, imageUrl: nextUrl };
+                    setDraft({ ...draft, possibilities: next });
+                  },
+                })}
               </div>
             ))}
           </div>
@@ -389,7 +508,7 @@ export function AboutEditorTab({
 
       {/* C. Peta Jalan Belajar */}
       {showSection('roadmap') && (
-        <section className="clay-card rounded-2xl p-5 space-y-5">
+        <section className="skeuo-card rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <div>
               <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
@@ -419,7 +538,7 @@ export function AboutEditorTab({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white skeuo-btn-key"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Tahap
@@ -543,6 +662,18 @@ export function AboutEditorTab({
                     className={inputClass}
                   />
                 </div>
+
+                {renderOptionalImageControl({
+                  inputId: `stage-img-${idx}`,
+                  label: `Foto Tahap ${stage.stage} (Opsional)`,
+                  value: stage.imageUrl || '',
+                  altText: `Foto Tahap ${stage.stage}: ${stage.title}`,
+                  onChangeUrl: (nextUrl) => {
+                    const next = [...draft.roadmapStages];
+                    next[idx] = { ...stage, imageUrl: nextUrl };
+                    setDraft({ ...draft, roadmapStages: next });
+                  },
+                })}
               </div>
             ))}
           </div>
@@ -551,7 +682,7 @@ export function AboutEditorTab({
 
       {/* D. Proyek Pertama: Gantungan Kunci OLED 0,96" */}
       {showSection('oled') && (
-        <section className="clay-card rounded-2xl p-5 space-y-5">
+        <section className="skeuo-card rounded-2xl p-5 space-y-5">
           <div className="border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
               D. Proyek Pertama: Gantungan Kunci OLED 0,96 Inci
@@ -608,6 +739,52 @@ export function AboutEditorTab({
             />
           </div>
 
+          <div className="space-y-2.5">
+            <span className={labelClass}>
+              Mode Tampilan Media Proyek Pengenalan Pertama
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'oled', label: 'Simulator OLED Saja' },
+                  { id: 'image', label: 'Foto / Gambar Saja' },
+                  { id: 'both', label: 'Foto + Simulator OLED' },
+                ] as const
+              ).map((mode) => {
+                const active = (draft.keychainMediaMode || 'oled') === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      setDraft({
+                        ...draft,
+                        keychainMediaMode: mode.id as KeychainMediaMode,
+                      })
+                    }
+                    className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all ${
+                      active
+                        ? 'skeuo-btn-primary text-white'
+                        : 'skeuo-btn-key text-[#334e73] dark:text-[#cbdcf7]'
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {renderOptionalImageControl({
+            inputId: 'about-keychain-image-url',
+            label: 'Foto Proyek Pengenalan Pertama (Opsional)',
+            value: draft.keychainImageUrl || '',
+            altText: draft.keychainTitle || 'Foto Proyek Perdana VECTOR',
+            onChangeUrl: (nextUrl) =>
+              setDraft({ ...draft, keychainImageUrl: nextUrl }),
+          })}
+
           <div className="pt-4 border-t border-[#d4e1f3] dark:border-[#1e3154] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -633,7 +810,7 @@ export function AboutEditorTab({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white skeuo-btn-key"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Tambah Mode OLED
@@ -722,7 +899,7 @@ export function AboutEditorTab({
 
       {/* E. Program Kerja Tahunan */}
       {showSection('programs') && (
-        <section className="clay-card rounded-2xl p-5 space-y-5">
+        <section className="skeuo-card rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d4e1f3] dark:border-[#1e3154] pb-3">
             <div>
               <h3 className="text-base font-bold text-[#0a1d37] dark:text-white">
@@ -753,7 +930,7 @@ export function AboutEditorTab({
                   ],
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white btn-tactile-secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#0a1d37] dark:text-white skeuo-btn-key"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Program
@@ -917,15 +1094,15 @@ export function AboutEditorTab({
       )}
 
       {/* Bilah Simpan Tetap */}
-      <div className="sticky bottom-0 z-10 -mx-5 px-5 py-3.5 bg-white/95 dark:bg-[#101c34]/95 backdrop-blur-md border-t border-[#d4e1f3] dark:border-[#1e3154] flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-[#456084] dark:text-[#9fb7db]">
-          Perubahan ditulis permanen ke Firebase Firestore dan diperbarui
-          untuk semua pengunjung.
+      <div className="sticky bottom-0 z-20 -mx-5 sm:-mx-7 -mb-5 sm:-mb-7 px-5 sm:px-7 py-3.5 bg-[#e5ebf3] dark:bg-[#111724] border-t border-slate-300/80 dark:border-white/10 shadow-[0_-8px_20px_rgba(11,19,34,0.08)] dark:shadow-[0_-8px_20px_rgba(0,0,0,0.4)] flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs font-semibold text-[#334155] dark:text-[#cbd5e1]">
+          Perubahan disimpan permanen ke penyimpanan aktif dan diperbarui untuk
+          semua pengunjung.
         </span>
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold text-white skeuo-btn-primary disabled:opacity-60"
         >
           <Save className="w-3.5 h-3.5" aria-hidden="true" />
           {busy ? 'Menyimpan...' : 'Simpan Halaman Tentang'}

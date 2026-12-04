@@ -1,19 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Pencil, Settings2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
-import type { SiteContent } from './types.ts';
+import type { PageKey, SiteContent, StudioConfig } from './types.ts';
 import { auth, googleProvider, testConnection } from './lib/firebase.ts';
 import {
   fetchAuthSession,
+  fetchServerHealth,
   fetchSiteContent,
   fetchSiteContentFromApi,
   logoutEditor,
+  saveAboutConfig,
+  saveLandingConfig,
+  saveStudioConfig,
   syncCachedSiteContent,
+  uploadImageFile,
 } from './utils/api.ts';
 import {
   ADMIN_EMAILS,
@@ -21,13 +25,25 @@ import {
   isAdminEmail,
   subscribeSiteContent,
 } from './utils/firestoreContent.ts';
-import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './utils/content.ts';
+import {
+  DEFAULT_PAGE_TEXTS,
+  DEFAULT_SITE_CONTENT,
+  DEFAULT_STUDIO_CONFIG,
+  normalizeSiteContent,
+} from './utils/content.ts';
 import { formatReadableClientError } from './utils/media.ts';
 import { resolveRouteSeo } from './utils/seo.ts';
+import {
+  EditContext,
+  type EditableTarget,
+  type EditContextValue,
+} from './contexts/EditContext.tsx';
 import { Navbar, type RoutePath } from './components/Navbar.tsx';
 import { Footer } from './components/Footer.tsx';
 import { PinAuthModal } from './components/PinAuthModal.tsx';
 import { EditorWorkspace, type EditorTab } from './components/EditorWorkspace.tsx';
+import { EditorDock } from './components/EditorDock.tsx';
+import { InlineEditModal } from './components/InlineEditModal.tsx';
 import {
   resolveInitialTheme,
   THEME_STORAGE_KEY,
@@ -62,6 +78,7 @@ export default function App() {
   const [content, setContent] = useState<SiteContent>(() =>
     normalizeSiteContent(DEFAULT_SITE_CONTENT)
   );
+  const [initialContentSynced, setInitialContentSynced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
 
@@ -69,6 +86,11 @@ export default function App() {
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorTab, setEditorTab] = useState<EditorTab>('landing');
+  const [inlineEditMode, setInlineEditMode] = useState(false);
+  const [canvasEditPage, setCanvasEditPage] = useState<PageKey | null>(null);
+  const [activeInlineTarget, setActiveInlineTarget] =
+    useState<EditableTarget | null>(null);
+  const [readOnlyStorage, setReadOnlyStorage] = useState(false);
 
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -130,6 +152,9 @@ export default function App() {
     fetchAuthSession()
       .then((sessionData) => setIsEditor(sessionData.authenticated))
       .catch(() => setIsEditor(false));
+    fetchServerHealth()
+      .then((health) => setReadOnlyStorage(Boolean(health.readOnlyStorage)))
+      .catch(() => undefined);
     return () => unsubAuth();
   }, []);
 
@@ -152,36 +177,81 @@ export default function App() {
   useEffect(() => {
     if (!authReady) return;
     let cancelled = false;
-    const unsub = subscribeSiteContent(
-      (nextContent) => {
-        if (cancelled) return;
-        syncCachedSiteContent(nextContent);
-        setContent(nextContent);
-        setLoadError('');
-        setLoading(false);
-      },
-      () => {
-        void fetchSiteContentFromApi()
-          .then((fallbackContent) => {
-            if (cancelled) return;
-            syncCachedSiteContent(fallbackContent);
-            setContent(fallbackContent);
+    let unsubFirestore: (() => void) | null = null;
+    const syncFallbackTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setInitialContentSynced(true);
+      }
+    }, 4500);
+
+    const initContentSync = async () => {
+      let isLocalWritable = false;
+      try {
+        const health = await fetchServerHealth();
+        if (!cancelled) {
+          setReadOnlyStorage(Boolean(health.readOnlyStorage));
+        }
+        isLocalWritable = Boolean(health.ok && !health.readOnlyStorage);
+      } catch {
+        isLocalWritable = false;
+      }
+
+      if (cancelled) return;
+
+      if (isLocalWritable && !isGoogleAdmin) {
+        try {
+          const localContent = await fetchSiteContentFromApi();
+          if (!cancelled) {
+            syncCachedSiteContent(localContent);
+            setContent(localContent);
             setLoadError('');
             setLoading(false);
-          })
-          .catch(() => {
-            // Keep baseline hydrated content so crawlers and offline visitors still see the site
-            if (!cancelled) {
-              setLoading(false);
-            }
-          });
+            setInitialContentSynced(true);
+          }
+          return;
+        } catch {
+          // Fall through to Firestore subscription if local API read fails
+        }
       }
-    );
+
+      unsubFirestore = subscribeSiteContent(
+        (nextContent) => {
+          if (cancelled) return;
+          syncCachedSiteContent(nextContent);
+          setContent(nextContent);
+          setLoadError('');
+          setLoading(false);
+          setInitialContentSynced(true);
+        },
+        () => {
+          void fetchSiteContentFromApi()
+            .then((fallbackContent) => {
+              if (cancelled) return;
+              syncCachedSiteContent(fallbackContent);
+              setContent(fallbackContent);
+              setLoadError('');
+              setLoading(false);
+              setInitialContentSynced(true);
+            })
+            .catch(() => {
+              // Keep baseline hydrated content so crawlers and offline visitors still see the site
+              if (!cancelled) {
+                setLoading(false);
+                setInitialContentSynced(true);
+              }
+            });
+        }
+      );
+    };
+
+    void initContentSync();
+
     return () => {
       cancelled = true;
-      unsub();
+      window.clearTimeout(syncFallbackTimer);
+      unsubFirestore?.();
     };
-  }, [authReady]);
+  }, [authReady, isGoogleAdmin]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -214,23 +284,17 @@ export default function App() {
     }
   }, []);
 
-  const handlePencilClick = () => {
-    if (isEditor) {
-      setEditorTab('landing');
+  const handleOpenEditorTab = useCallback(
+    (tab: EditorTab) => {
+      if (!isEditor) {
+        setPinModalOpen(true);
+        return;
+      }
+      setEditorTab(tab);
       setEditorOpen(true);
-    } else {
-      setPinModalOpen(true);
-    }
-  };
-
-  const handleOpenEditorTab = (tab: EditorTab) => {
-    if (!isEditor) {
-      setPinModalOpen(true);
-      return;
-    }
-    setEditorTab(tab);
-    setEditorOpen(true);
-  };
+    },
+    [isEditor]
+  );
 
   const handleAuthenticated = () => {
     setIsEditor(true);
@@ -242,18 +306,23 @@ export default function App() {
           ? 'documentation'
           : route.page === 'projects' || route.page === 'project-detail'
             ? 'projects'
-            : 'landing';
+            : route.page === 'ideas'
+              ? 'all-texts'
+              : 'landing';
     setEditorTab(contextualTab);
     setEditorOpen(true);
   };
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     await logoutEditor().catch(() => undefined);
     setIsEditor(false);
     setEditorOpen(false);
-  };
+    setInlineEditMode(false);
+    setCanvasEditPage(null);
+    setActiveInlineTarget(null);
+  }, []);
 
-  const handleConnectGoogleAdmin = async () => {
+  const handleConnectGoogleAdmin = useCallback(async () => {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
       if (!cred.user.emailVerified || !isAdminEmail(cred.user.email)) {
@@ -286,11 +355,227 @@ export default function App() {
       }
       throw new Error(formatReadableClientError(err, 'Gagal menghubungkan akun Google Admin.'));
     }
-  };
+  }, [content]);
 
   const handleDisconnectGoogleAdmin = async () => {
     await signOut(auth);
   };
+
+  const activePage: PageKey | null =
+    route.page === 'project-detail' ? null : route.page;
+
+  const getText = useCallback(
+    (key: string, overrideFallback?: string) => {
+      const stored = content.studio?.pageTexts?.[key];
+      if (typeof stored === 'string' && stored.length > 0) {
+        return stored;
+      }
+      return overrideFallback ?? DEFAULT_PAGE_TEXTS[key] ?? '';
+    },
+    [content]
+  );
+
+  const resolveTargetValue = useCallback(
+    (target: EditableTarget): string => {
+      if (target.kind === 'pageText') {
+        return getText(target.key, target.fallback);
+      }
+      if (target.kind === 'landing') {
+        const val = content.landing[target.field];
+        if (
+          target.field === 'heroHeadline' &&
+          (!val.trim() ||
+            val.trim() ===
+              'Merancang Masa Depan Lewat Kode, Rangkaian, dan Robotika.')
+        ) {
+          return 'VECTOR';
+        }
+        return val ?? '';
+      }
+      if (target.kind === 'landingDiscipline') {
+        return content.landing.disciplines[target.index]?.[target.field] ?? '';
+      }
+      if (target.kind === 'landingPhoto') {
+        const photo = content.landing.previewPhotos.find(
+          (p) => p.id === target.id
+        );
+        return photo?.[target.field] ?? '';
+      }
+      if (target.kind === 'about') {
+        return content.about[target.field] ?? '';
+      }
+      return '';
+    },
+    [content, getText]
+  );
+
+  const resolveTargetDefaultValue = useCallback(
+    (target: EditableTarget): string => {
+      if (target.kind === 'pageText') {
+        return DEFAULT_PAGE_TEXTS[target.key] ?? target.fallback ?? '';
+      }
+      if (target.kind === 'landing') {
+        return DEFAULT_SITE_CONTENT.landing[target.field] ?? '';
+      }
+      if (target.kind === 'landingDiscipline') {
+        return (
+          DEFAULT_SITE_CONTENT.landing.disciplines[target.index]?.[
+            target.field
+          ] ?? ''
+        );
+      }
+      if (target.kind === 'landingPhoto') {
+        const photo = DEFAULT_SITE_CONTENT.landing.previewPhotos.find(
+          (p) => p.id === target.id
+        );
+        return photo?.[target.field] ?? '';
+      }
+      if (target.kind === 'about') {
+        return DEFAULT_SITE_CONTENT.about[target.field] ?? '';
+      }
+      return '';
+    },
+    []
+  );
+
+  const persistStudioConfig = useCallback(
+    async (nextStudio: StudioConfig) => {
+      const merged: StudioConfig = {
+        ...DEFAULT_STUDIO_CONFIG,
+        ...(content.studio ?? {}),
+        ...nextStudio,
+      };
+      const res = await saveStudioConfig(merged);
+      syncCachedSiteContent(res.content);
+      setContent(res.content);
+    },
+    [content.studio]
+  );
+
+  const updateStudioConfig = useCallback(
+    async (patch: Partial<StudioConfig>) => {
+      const baseStudio = content.studio ?? DEFAULT_STUDIO_CONFIG;
+      await persistStudioConfig({
+        ...baseStudio,
+        ...patch,
+      });
+    },
+    [content.studio, persistStudioConfig]
+  );
+
+  const saveInlineTarget = useCallback(
+    async (target: EditableTarget, nextValue: string) => {
+      if (target.kind === 'pageText') {
+        const baseStudio = content.studio ?? DEFAULT_STUDIO_CONFIG;
+        const nextStudio: StudioConfig = {
+          ...baseStudio,
+          pageTexts: {
+            ...baseStudio.pageTexts,
+            [target.key]: nextValue,
+          },
+        };
+        await persistStudioConfig(nextStudio);
+        return;
+      }
+
+      if (target.kind === 'landing') {
+        const nextLanding = {
+          ...content.landing,
+          [target.field]: nextValue,
+        };
+        const res = await saveLandingConfig(nextLanding);
+        syncCachedSiteContent(res.content);
+        setContent(res.content);
+        return;
+      }
+
+      if (target.kind === 'landingDiscipline') {
+        const nextDisciplines = content.landing.disciplines.map((item, idx) =>
+          idx === target.index ? { ...item, [target.field]: nextValue } : item
+        );
+        const res = await saveLandingConfig({
+          ...content.landing,
+          disciplines: nextDisciplines,
+        });
+        syncCachedSiteContent(res.content);
+        setContent(res.content);
+        return;
+      }
+
+      if (target.kind === 'landingPhoto') {
+        const nextPhotos = content.landing.previewPhotos.map((item) =>
+          item.id === target.id ? { ...item, [target.field]: nextValue } : item
+        );
+        const res = await saveLandingConfig({
+          ...content.landing,
+          previewPhotos: nextPhotos,
+        });
+        syncCachedSiteContent(res.content);
+        setContent(res.content);
+        return;
+      }
+
+      if (target.kind === 'about') {
+        const res = await saveAboutConfig({
+          ...content.about,
+          [target.field]: nextValue,
+        });
+        syncCachedSiteContent(res.content);
+        setContent(res.content);
+      }
+    },
+    [content, persistStudioConfig]
+  );
+
+  const editContextValue = useMemo<EditContextValue>(
+    () => ({
+      isEditor,
+      inlineEditMode,
+      setInlineEditMode,
+      canvasEditPage,
+      setCanvasEditPage,
+      activePage,
+      content,
+      isGoogleAdmin,
+      readOnlyStorage,
+      canUploadDirectly: isGoogleAdmin || !readOnlyStorage,
+      activeInlineTarget,
+      getText,
+      resolveTargetValue,
+      resolveTargetDefaultValue,
+      beginInlineEdit: (target) => setActiveInlineTarget(target),
+      closeInlineEdit: () => setActiveInlineTarget(null),
+      saveInlineTarget,
+      persistStudioConfig,
+      updateStudioConfig,
+      navigate,
+      openStudioTab: handleOpenEditorTab,
+      openPinModal: () => setPinModalOpen(true),
+      logoutEditor: handleLogout,
+      connectGoogleAdmin: handleConnectGoogleAdmin,
+      uploadMediaFile: uploadImageFile,
+    }),
+    [
+      activeInlineTarget,
+      activePage,
+      canvasEditPage,
+      content,
+      getText,
+      handleConnectGoogleAdmin,
+      handleLogout,
+      handleOpenEditorTab,
+      inlineEditMode,
+      isEditor,
+      isGoogleAdmin,
+      navigate,
+      persistStudioConfig,
+      readOnlyStorage,
+      resolveTargetDefaultValue,
+      resolveTargetValue,
+      saveInlineTarget,
+      updateStudioConfig,
+    ]
+  );
 
   const activeProject =
     route.page === 'project-detail' && content
@@ -355,73 +640,44 @@ export default function App() {
   }, [route, content, activeProject]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#e5ebf3] dark:bg-[#111724] text-[#0b1322] dark:text-[#f8fafc] transition-colors duration-200">
-      <Navbar
-        currentPage={route.page}
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        onNavigate={navigate}
-      />
+    <EditContext.Provider value={editContextValue}>
+      <div className="min-h-screen flex flex-col bg-[#e5ebf3] dark:bg-[#111724] text-[#0b1322] dark:text-[#f8fafc] transition-colors duration-200">
+        <Navbar
+          currentPage={route.page}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          onNavigate={navigate}
+        />
 
-      {isEditor && (
-        <div className="px-4 sm:px-6 pt-24 pb-2">
-          <div className="max-w-[1200px] mx-auto bg-[#0f213d] dark:bg-[#13213e] text-white border border-[#2c4a82] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md">
-            <span className="font-semibold text-[#93c5fd]">
-              Mode Editor Aktif —{' '}
-              {isGoogleAdmin
-                ? `Terhubung ke Firebase Firestore (${firebaseUser?.email})`
-                : 'Hubungkan akun Google Admin di Panel Editor untuk menyimpan permanen ke cloud'}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleOpenEditorTab('landing')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2563eb] hover:bg-[#3b82f6] font-semibold text-white transition-colors"
-              >
-                <Settings2 className="w-3.5 h-3.5" aria-hidden="true" />
-                Buka Panel Editor
-              </button>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-medium text-white transition-colors"
-              >
-                Keluar Editor
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <main className={`flex-1 ${route.page === 'home' || isEditor ? '' : 'pt-22 sm:pt-24'}`}>
-        {loading && (
-          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-28 text-center space-y-3">
-            <div className="w-9 h-9 mx-auto rounded-full border-3 border-[#2563eb] border-t-transparent animate-spin" />
-            <p className="text-sm font-semibold text-[#334155] dark:text-[#cbd5e1]">
-              Memuat pusat digital VECTOR...
-            </p>
-          </div>
-        )}
-
-        {!loading && loadError && (
-          <div className="max-w-lg mx-auto px-4 py-20">
-            <div className="clay-card rounded-2xl p-8 text-center space-y-4">
-              <h1 className="text-xl font-bold text-[#111827] dark:text-[#f2efe4]">
-                Gagal Memuat Konten
-              </h1>
-              <p className="text-sm text-[#4b5c78] dark:text-[#9aa8c4]">
-                {loadError}
+        <main className={`flex-1 ${route.page === 'home' ? '' : 'pt-22 sm:pt-24'}`}>
+          {loading && (
+            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-28 text-center space-y-3">
+              <div className="w-9 h-9 mx-auto rounded-full border-3 border-[#2563eb] border-t-transparent animate-spin" />
+              <p className="text-sm font-semibold text-[#334155] dark:text-[#cbd5e1]">
+                Memuat pusat digital VECTOR...
               </p>
-              <button
-                type="button"
-                onClick={() => void loadFallbackFetch()}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white btn-tactile"
-              >
-                Coba Lagi
-              </button>
             </div>
-          </div>
-        )}
+          )}
+
+          {!loading && loadError && (
+            <div className="max-w-lg mx-auto px-4 py-20">
+              <div className="skeuo-card rounded-2xl p-8 text-center space-y-4">
+                <h1 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
+                  Gagal Memuat Konten
+                </h1>
+                <p className="text-sm text-[#334155] dark:text-[#cbd5e1]">
+                  {loadError}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadFallbackFetch()}
+                  className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white skeuo-btn-primary"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            </div>
+          )}
 
         {!loading && !loadError && content && (
           <>
@@ -429,6 +685,7 @@ export default function App() {
               <HomePage
                 content={content}
                 isEditor={isEditor}
+                isHeroSyncing={!initialContentSynced}
                 onNavigate={navigate}
                 onOpenEditor={handleOpenEditorTab}
               />
@@ -479,20 +736,9 @@ export default function App() {
         workProgramPdfUrl={content?.about.workProgramPdfUrl}
       />
 
-      {/* Tombol editor sudut kanan bawah */}
-      <button
-        type="button"
-        onClick={handlePencilClick}
-        aria-label={isEditor ? 'Buka Ruang Editor' : 'Buka Mode Editor'}
-        title={isEditor ? 'Buka Ruang Editor' : 'Mode Editor'}
-        className={`fixed bottom-4 right-4 z-40 w-11 h-11 rounded-xl flex items-center justify-center transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563eb] ${
-          isEditor
-            ? 'btn-tactile text-white'
-            : 'btn-tactile-secondary text-[#4b5c78] dark:text-[#9aa8c4] hover:text-[#1d4ed8] dark:hover:text-[#33c7f2]'
-        }`}
-      >
-        <Pencil className="w-4 h-4" aria-hidden="true" />
-      </button>
+      {/* Dock editor mengambang & dialog edit teks langsung */}
+      <EditorDock />
+      <InlineEditModal />
 
       <PinAuthModal
         open={pinModalOpen}
@@ -504,6 +750,7 @@ export default function App() {
         <EditorWorkspace
           open={editorOpen}
           initialTab={editorTab}
+          activeRoutePage={activePage}
           content={content}
           firebaseUser={firebaseUser}
           isGoogleAdmin={isGoogleAdmin}
@@ -515,8 +762,23 @@ export default function App() {
             setContent(next);
           }}
           onLogout={handleLogout}
+          onEnableInlineEdit={() => {
+            setEditorOpen(false);
+            setCanvasEditPage(null);
+            setInlineEditMode(true);
+          }}
+          onOpenInteractiveCanvas={(targetPage) => {
+            setEditorOpen(false);
+            setInlineEditMode(false);
+            const targetPath = targetPage === 'home' ? '/' : `/${targetPage}`;
+            if (activePage !== targetPage) {
+              navigate(targetPath);
+            }
+            setCanvasEditPage(targetPage);
+          }}
         />
       )}
-    </div>
+      </div>
+    </EditContext.Provider>
   );
 }

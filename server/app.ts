@@ -17,6 +17,7 @@ import {
   saveUploadedImage,
   updateAboutConfig,
   updateLandingConfig,
+  updateStudioConfig,
   upsertDocumentation,
   upsertProject,
 } from './store.ts';
@@ -25,8 +26,10 @@ import type {
   DocumentationItem,
   LandingConfig,
   ProjectItem,
+  StudioConfig,
 } from '../src/types.ts';
 import { createSlug } from '../src/utils/media.ts';
+import { sanitizeStudioPayload } from '../src/utils/firestoreValidation.ts';
 
 function handleMutationError(res: Response, error: unknown, fallbackStatus = 500): void {
   if (error instanceof ReadOnlyStorageError) {
@@ -218,6 +221,7 @@ export function createApiApp(): express.Express {
           summary: String(item.summary || '').trim(),
           focus: String(item.focus || '').trim(),
           hardware: String(item.hardware || '').trim(),
+          imageUrl: typeof item.imageUrl === 'string' ? item.imageUrl.trim() : '',
         })),
         roadmapStages: body.roadmapStages.map((stage, idx) => ({
           stage: String(stage.stage || String(idx + 1).padStart(2, '0')).trim(),
@@ -227,10 +231,17 @@ export function createApiApp(): express.Express {
           topics: Array.isArray(stage.topics)
             ? stage.topics.map((t) => String(t).trim()).filter(Boolean)
             : [],
+          imageUrl: typeof stage.imageUrl === 'string' ? stage.imageUrl.trim() : '',
         })),
         keychainTitle: String(body.keychainTitle || '').trim(),
         keychainDescription: String(body.keychainDescription || '').trim(),
         keychainProjectSlug: String(body.keychainProjectSlug || 'vector-identity-keychain').trim(),
+        keychainImageUrl:
+          typeof body.keychainImageUrl === 'string' ? body.keychainImageUrl.trim() : '',
+        keychainMediaMode:
+          body.keychainMediaMode === 'image' || body.keychainMediaMode === 'both'
+            ? body.keychainMediaMode
+            : 'oled',
         oledScreens: body.oledScreens.map((screen, idx) => ({
           label: String(screen.label || `Tampilan ${idx + 1}`).trim(),
           pattern: validPatterns.includes(screen.pattern)
@@ -250,6 +261,38 @@ export function createApiApp(): express.Express {
             '/assets/aistudio/PROGRAM_KERJA_EKSTRAKURIKULER_VECTOR_PERIODE_2027_3091cc05.pdf'
         ).trim(),
       });
+      res.json({ content });
+    } catch (error) {
+      handleMutationError(res, error);
+    }
+  });
+
+  app.put('/api/content/studio', requireEditorAuth, (req, res) => {
+    const body = req.body as Partial<StudioConfig> | undefined;
+    if (!body || typeof body !== 'object') {
+      res.status(400).json({ error: 'Data konfigurasi Studio tidak valid.' });
+      return;
+    }
+    try {
+      const sanitized = sanitizeStudioPayload({
+        pageTexts: body.pageTexts && typeof body.pageTexts === 'object' ? body.pageTexts : {},
+        canvasBlocks: Array.isArray(body.canvasBlocks) ? body.canvasBlocks : [],
+        projectCategories: Array.isArray(body.projectCategories)
+          ? body.projectCategories
+          : undefined,
+        documentationCategories: Array.isArray(body.documentationCategories)
+          ? body.documentationCategories
+          : undefined,
+        projectOrder: Array.isArray(body.projectOrder)
+          ? body.projectOrder
+          : undefined,
+        documentationOrder: Array.isArray(body.documentationOrder)
+          ? body.documentationOrder
+          : undefined,
+        homeCanvasSeeded: body.homeCanvasSeeded,
+        aboutCanvasSeeded: body.aboutCanvasSeeded,
+      });
+      const content = updateStudioConfig(sanitized);
       res.json({ content });
     } catch (error) {
       handleMutationError(res, error);

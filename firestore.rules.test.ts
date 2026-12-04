@@ -12,6 +12,7 @@ import {
   sanitizeIdeaInput,
   sanitizeLandingPayload,
   sanitizeProjectPayload,
+  sanitizeStudioPayload,
   sortIdeasByTopUpvotes,
 } from './src/utils/firestoreValidation.ts';
 import { computeNextVoteCounts } from './src/utils/firestoreIdeas.ts';
@@ -184,6 +185,7 @@ test('firestore.rules file exists, starts with rules_version = 2, and has defaul
   assert.ok(rulesText.includes('allow read, write: if false;'));
   assert.ok(rulesText.includes('isValidLandingConfig'));
   assert.ok(rulesText.includes('isValidAboutConfig'));
+  assert.ok(rulesText.includes('isValidStudioConfig'));
   assert.ok(rulesText.includes('isValidProject'));
   assert.ok(rulesText.includes('isValidDocumentation'));
   assert.ok(rulesText.includes('isValidSiteMedia'));
@@ -410,14 +412,112 @@ test('Sanitizers clamp oversized fields and enforce schema invariants cleanly', 
   const dirtyAbout = {
     ...DEFAULT_SITE_CONTENT.about,
     keychainProjectSlug: 'invalid slug with spaces!!',
+    keychainImageUrl: '  https://example.com/keychain.png  ',
+    keychainMediaMode: 'both' as const,
+    possibilities: [
+      {
+        ...DEFAULT_SITE_CONTENT.about.possibilities[0],
+        imageUrl: '  /uploads/poss-1.png  ',
+      },
+    ],
+    roadmapStages: [
+      {
+        ...DEFAULT_SITE_CONTENT.about.roadmapStages[0],
+        imageUrl: '  /uploads/stage-1.png  ',
+      },
+    ],
     oledScreens: [],
   };
   const safeAbout = sanitizeAboutPayload(dirtyAbout);
   assert.equal(safeAbout.oledScreens.length, 1);
   assert.ok(isValidFirestoreId(safeAbout.keychainProjectSlug));
+  assert.equal(safeAbout.keychainImageUrl, 'https://example.com/keychain.png');
+  assert.equal(safeAbout.keychainMediaMode, 'both');
+  assert.equal(safeAbout.possibilities[0].imageUrl, '/uploads/poss-1.png');
+  assert.equal(safeAbout.roadmapStages[0].imageUrl, '/uploads/stage-1.png');
 
-  const safeDoc = sanitizeDocumentationPayload(DEFAULT_SITE_CONTENT.documentation[0], 1);
+  const safeProjCustom = sanitizeProjectPayload(
+    { ...DEFAULT_SITE_CONTENT.projects[0], category: 'AI & Computer Vision' },
+    0
+  );
+  assert.equal(safeProjCustom.category, 'AI & Computer Vision');
+
+  const safeDoc = sanitizeDocumentationPayload(
+    { ...DEFAULT_SITE_CONTENT.documentation[0], category: 'Lomba Nasional' },
+    1
+  );
   assert.equal(safeDoc.sortOrder, 1);
+  assert.equal(safeDoc.category, 'Lomba Nasional');
+
+  const safeStudio = sanitizeStudioPayload({
+    pageTexts: { 'nav.brand': 'VECTOR TEST', 'bad key!': 'ignored' },
+    canvasBlocks: [
+      {
+        id: 'blk-1',
+        page: 'home',
+        type: 'text',
+        xPct: 99,
+        yPx: -20,
+        wPct: 50,
+        hPx: 40,
+        zIndex: 999,
+        kicker: '  Kicker  ',
+        text: 'Judul Blok',
+        subtitle: '',
+        textAlign: 'center',
+        fontSize: 'xl',
+        variant: 'card',
+        imageUrl: 'https://example.com/card.jpg',
+        imagePosition: 'left',
+        buttonEnabled: true,
+        buttonText: 'Buka Proker',
+        buttonHref: '/about#programs',
+        buttonVariant: 'coral',
+        buttonLayout: 'right',
+      },
+      {
+        id: 'blk-widget',
+        page: 'about',
+        type: 'about-intro-widget',
+        xPct: 0,
+        yPx: 16,
+        wPct: 100,
+        hPx: 416,
+        zIndex: 12,
+        text: 'Tentang',
+        textAlign: 'left',
+        fontSize: 'xl',
+        variant: 'minimal',
+        imageUrl: '',
+        maxItems: 20,
+      },
+    ],
+    projectCategories: [{ id: 'Robotics', label: 'Robotika Otonom' }],
+    documentationCategories: [],
+    projectOrder: ['proj-2', 'proj-1', 'proj-2'],
+    documentationOrder: ['doc-1'],
+    homeCanvasSeeded: true,
+    aboutCanvasSeeded: true,
+  });
+  assert.equal(safeStudio.pageTexts['nav.brand'], 'VECTOR TEST');
+  assert.equal(safeStudio.pageTexts['bad key!'], undefined);
+  assert.equal(safeStudio.canvasBlocks[0].xPct, 50);
+  assert.equal(safeStudio.canvasBlocks[0].yPx, 0);
+  assert.equal(safeStudio.canvasBlocks[0].hPx, 80);
+  assert.equal(safeStudio.canvasBlocks[0].zIndex, 50);
+  assert.equal(safeStudio.canvasBlocks[0].imageUrl, 'https://example.com/card.jpg');
+  assert.equal(safeStudio.canvasBlocks[0].imagePosition, 'left');
+  assert.equal(safeStudio.canvasBlocks[0].buttonEnabled, true);
+  assert.equal(safeStudio.canvasBlocks[0].buttonHref, '/about#programs');
+  assert.equal(safeStudio.canvasBlocks[0].buttonVariant, 'coral');
+  assert.equal(safeStudio.canvasBlocks[1].type, 'about-intro-widget');
+  assert.equal(safeStudio.canvasBlocks[1].maxItems, 12);
+  assert.equal(safeStudio.aboutCanvasSeeded, true);
+  assert.deepEqual(safeStudio.projectCategories, [
+    { id: 'Robotics', label: 'Robotika Otonom' },
+  ]);
+  assert.deepEqual(safeStudio.documentationCategories, []);
+  assert.deepEqual(safeStudio.projectOrder, ['proj-2', 'proj-1']);
 });
 
 test('Board of Ideas sanitizes inputs, sorts highest upvotes first, and computes bounded vote transitions', () => {

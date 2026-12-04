@@ -163,6 +163,8 @@ service cloud.firestore {
           'keychainTitle',
           'keychainDescription',
           'keychainProjectSlug',
+          'keychainImageUrl',
+          'keychainMediaMode',
           'oledScreens',
           'workPrograms',
           'workProgramPdfUrl',
@@ -186,9 +188,49 @@ service cloud.firestore {
         && isValidStr(data.keychainDescription, 3000)
         && isValidStr(data.keychainProjectSlug, 128)
         && (data.keychainProjectSlug == '' || data.keychainProjectSlug.matches('^[a-zA-Z0-9_\\-]+$'))
+        && (!data.keys().hasAny(['keychainImageUrl']) || isValidStr(data.keychainImageUrl, 2048))
+        && (!data.keys().hasAny(['keychainMediaMode']) || data.keychainMediaMode in ['oled', 'image', 'both'])
         && isValidMapList(data.oledScreens, 1, 12)
         && isValidMapList(data.workPrograms, 0, 20)
         && isValidStr(data.workProgramPdfUrl, 2048)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioConfig(data) {
+      return data.keys().hasAll([
+          'visibility',
+          'pageTexts',
+          'canvasBlocks',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'visibility',
+          'pageTexts',
+          'canvasBlocks',
+          'projectCategories',
+          'documentationCategories',
+          'projectOrder',
+          'documentationOrder',
+          'homeCanvasSeeded',
+          'aboutCanvasSeeded',
+          'ownerUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.visibility == 'public'
+        && data.pageTexts is map
+        && data.pageTexts.keys().size() <= 120
+        && isValidMapList(data.canvasBlocks, 0, 64)
+        && (!data.keys().hasAny(['projectCategories']) || isValidMapList(data.projectCategories, 0, 24))
+        && (!data.keys().hasAny(['documentationCategories']) || isValidMapList(data.documentationCategories, 0, 24))
+        && (!data.keys().hasAny(['projectOrder']) || isValidStringList(data.projectOrder, 100))
+        && (!data.keys().hasAny(['documentationOrder']) || isValidStringList(data.documentationOrder, 150))
+        && (!data.keys().hasAny(['homeCanvasSeeded']) || data.homeCanvasSeeded is bool)
+        && (!data.keys().hasAny(['aboutCanvasSeeded']) || data.aboutCanvasSeeded is bool)
         && isValidId(data.ownerUid)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -249,7 +291,7 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidId(data.slug)
         && isValidNonEmptyStr(data.title, 200)
-        && data.category in ['IoT & ESP32', 'Robotics', 'Electronics', 'Embedded Systems']
+        && isValidNonEmptyStr(data.category, 64)
         && isValidStr(data.year, 20)
         && isValidStr(data.status, 100)
         && isValidNonEmptyStr(data.shortDescription, 1000)
@@ -307,7 +349,7 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidNonEmptyStr(data.title, 200)
         && data.type in ['photo', 'youtube', 'instagram']
-        && data.category in ['Activity', 'Workshop', 'Event', 'Development']
+        && isValidNonEmptyStr(data.category, 64)
         && isValidStr(data.date, 32)
         && isValidStr(data.description, 3000)
         && isValidStr(data.imageUrl, 2048)
@@ -489,9 +531,39 @@ service cloud.firestore {
           'keychainTitle',
           'keychainDescription',
           'keychainProjectSlug',
+          'keychainImageUrl',
+          'keychainMediaMode',
           'oledScreens',
           'workPrograms',
           'workProgramPdfUrl',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+    }
+
+    // Studio UI text overrides, custom categories, item order, & canvas blocks singleton
+    match /site_config/studio {
+      allow get: if resource == null || existing().visibility == 'public' || isAdmin();
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidStudioConfig(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidStudioConfig(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageTexts',
+          'canvasBlocks',
+          'projectCategories',
+          'documentationCategories',
+          'projectOrder',
+          'documentationOrder',
+          'homeCanvasSeeded',
+          'aboutCanvasSeeded',
           'updatedAt'
         ]);
       allow delete: if isAdmin();

@@ -2,6 +2,7 @@ import { ArrowLeft, Pencil } from 'lucide-react';
 import type { ProjectItem } from '../types.ts';
 import { formatProjectCategory } from '../utils/labels.ts';
 import { getYouTubeEmbedUrl } from '../utils/media.ts';
+import { EditableText } from '../components/EditableText.tsx';
 import { SmartImage } from '../components/SmartImage.tsx';
 
 interface ProjectDetailPageProps {
@@ -57,7 +58,15 @@ export function ProjectDetailPage({
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#1d4ed8] dark:text-[#60a5fa] skeuo-btn-key"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Kembali ke Semua Proyek</span>
+          <EditableText
+            nestedInInteractive
+            target={{
+              kind: 'pageText',
+              key: 'projectDetail.backBtn',
+              label: 'Tombol Kembali Detail Proyek',
+              fallback: 'Kembali ke Semua Proyek',
+            }}
+          />
         </a>
         {isEditor && (
           <button
@@ -110,9 +119,16 @@ export function ProjectDetailPage({
       {/* Rumusan Masalah & Tujuan */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-7">
         <div className="skeuo-card rounded-2xl p-7 sm:p-8 space-y-3">
-          <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-            Rumusan Masalah
-          </h2>
+          <EditableText
+            as="h2"
+            target={{
+              kind: 'pageText',
+              key: 'projectDetail.problemTitle',
+              label: 'Judul Rumusan Masalah Detail Proyek',
+              fallback: 'Rumusan Masalah',
+            }}
+            className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+          />
           <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
             {project.problemStatement ||
               'Dirancang untuk menyelesaikan tantangan rekayasa praktis melalui perangkat keras modular dan perancangan firmware yang terstruktur.'}
@@ -120,9 +136,16 @@ export function ProjectDetailPage({
         </div>
 
         <div className="skeuo-card rounded-2xl p-7 sm:p-8 space-y-3.5">
-          <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-            Tujuan
-          </h2>
+          <EditableText
+            as="h2"
+            target={{
+              kind: 'pageText',
+              key: 'projectDetail.objectivesTitle',
+              label: 'Judul Tujuan Detail Proyek',
+              fallback: 'Tujuan',
+            }}
+            className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+          />
           {project.objectives.length > 0 ? (
             <ul className="space-y-3 text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1]">
               {project.objectives.map((obj, idx) => (
@@ -144,9 +167,16 @@ export function ProjectDetailPage({
 
       {/* Cara Kerja Proyek */}
       <section className="skeuo-card rounded-2xl p-7 sm:p-8 space-y-3">
-        <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-          Cara Kerja Proyek
-        </h2>
+        <EditableText
+          as="h2"
+          target={{
+            kind: 'pageText',
+            key: 'projectDetail.howItWorksTitle',
+            label: 'Judul Cara Kerja Detail Proyek',
+            fallback: 'Cara Kerja Proyek',
+          }}
+          className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+        />
         <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed max-w-3xl">
           {project.howItWorks || project.shortDescription}
         </p>
@@ -155,16 +185,41 @@ export function ProjectDetailPage({
       {/* Komponen & Teknologi + Proses Pengembangan */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-7">
         <div className="lg:col-span-6 space-y-4">
-          <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-            Komponen &amp; Teknologi
-          </h2>
+          <EditableText
+            as="h2"
+            target={{
+              kind: 'pageText',
+              key: 'projectDetail.componentsTitle',
+              label: 'Judul Komponen Detail Proyek',
+              fallback: 'Komponen & Teknologi',
+            }}
+            className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+          />
           {project.components.length > 0 ? (
             <div className="skeuo-card rounded-2xl overflow-hidden">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-300/60 dark:border-white/10 bg-[#dce3ee]/60 dark:bg-[#131927] text-xs font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-                    <th className="py-3.5 px-5">Komponen</th>
-                    <th className="py-3.5 px-5">Fungsi</th>
+                    <th className="py-3.5 px-5">
+                      <EditableText
+                        target={{
+                          kind: 'pageText',
+                          key: 'projectDetail.colComponent',
+                          label: 'Header Kolom Komponen',
+                          fallback: 'Komponen',
+                        }}
+                      />
+                    </th>
+                    <th className="py-3.5 px-5">
+                      <EditableText
+                        target={{
+                          kind: 'pageText',
+                          key: 'projectDetail.colRole',
+                          label: 'Header Kolom Fungsi',
+                          fallback: 'Fungsi',
+                        }}
+                      />
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-300/50 dark:divide-white/10 text-sm">
@@ -189,9 +244,16 @@ export function ProjectDetailPage({
         </div>
 
         <div className="lg:col-span-6 space-y-4">
-          <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-            Proses Pengembangan
-          </h2>
+          <EditableText
+            as="h2"
+            target={{
+              kind: 'pageText',
+              key: 'projectDetail.processTitle',
+              label: 'Judul Proses Pengembangan Detail Proyek',
+              fallback: 'Proses Pengembangan',
+            }}
+            className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+          />
           {project.developmentProcess.length > 0 ? (
             <div className="skeuo-card rounded-2xl divide-y divide-slate-300/50 dark:divide-white/10">
               {project.developmentProcess.map((proc, idx) => (
@@ -216,9 +278,16 @@ export function ProjectDetailPage({
       {/* Galeri & Video */}
       {(project.galleryImages.length > 0 || embedUrl || project.videoUrl) && (
         <section className="space-y-5 pt-4">
-          <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-            Media &amp; Galeri Proyek
-          </h2>
+          <EditableText
+            as="h2"
+            target={{
+              kind: 'pageText',
+              key: 'projectDetail.galleryTitle',
+              label: 'Judul Media & Galeri Detail Proyek',
+              fallback: 'Media & Galeri Proyek',
+            }}
+            className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+          />
 
           {embedUrl && (
             <div className="aspect-video rounded-2xl overflow-hidden skeuo-card bg-[#0a0d16]">
@@ -266,9 +335,16 @@ export function ProjectDetailPage({
       {/* Hasil & Capaian */}
       <section className="skeuo-soft rounded-2xl p-7 sm:p-9 space-y-3">
         <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
-        <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-          Hasil &amp; Capaian
-        </h2>
+        <EditableText
+          as="h2"
+          target={{
+            kind: 'pageText',
+            key: 'projectDetail.resultsTitle',
+            label: 'Judul Hasil & Capaian Detail Proyek',
+            fallback: 'Hasil & Capaian',
+          }}
+          className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc] block"
+        />
         <p className="text-sm sm:text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed max-w-3xl">
           {project.resultsOutcomes ||
             'Berhasil mendemonstrasikan tujuan fungsional utama selama pengujian anggota di laboratorium.'}

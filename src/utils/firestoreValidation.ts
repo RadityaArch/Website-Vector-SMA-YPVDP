@@ -1,13 +1,35 @@
 import type {
   AboutConfig,
+  CanvasBlock,
+  CanvasBlockAlign,
+  CanvasBlockType,
+  CanvasBlockVariant,
+  CanvasButtonLayout,
+  CanvasButtonVariant,
+  CanvasFontSize,
+  CanvasImagePosition,
+  CategoryOption,
   DocumentationCategory,
   DocumentationItem,
   DocumentationType,
+  KeychainMediaMode,
   LandingConfig,
   OledPatternType,
+  PageKey,
   ProjectCategory,
   ProjectItem,
+  StudioConfig,
 } from '../types.ts';
+import {
+  DEFAULT_DOC_CATEGORIES,
+  DEFAULT_PROJECT_CATEGORIES,
+} from './labels.ts';
+import {
+  MAX_BLOCK_HEIGHT_PX,
+  MAX_CANVAS_Y_PX,
+  MIN_BLOCK_HEIGHT_PX,
+  MIN_BLOCK_WIDTH_PCT,
+} from './snapLayout.ts';
 
 export const FIRESTORE_ID_PATTERN = /^[a-zA-Z0-9_\-]+$/;
 export const MAX_ID_LENGTH = 128;
@@ -130,6 +152,11 @@ export function sanitizeAboutPayload(about: AboutConfig): AboutConfig {
     safeOled.push({ label: 'Smiley', pattern: 'smiley' });
   }
 
+  const keychainMediaMode: KeychainMediaMode =
+    about.keychainMediaMode === 'image' || about.keychainMediaMode === 'both'
+      ? about.keychainMediaMode
+      : 'oled';
+
   return {
     introTitle: clampString(about.introTitle, 300) || 'VECTOR',
     introParagraph1: clampString(about.introParagraph1, 3000),
@@ -150,6 +177,7 @@ export function sanitizeAboutPayload(about: AboutConfig): AboutConfig {
         summary: clampString(item.summary, 1500),
         focus: clampString(item.focus, 200),
         hardware: clampString(item.hardware, 400),
+        imageUrl: clampString(item.imageUrl, 2048),
       })),
     roadmapStages: (
       Array.isArray(about.roadmapStages) ? about.roadmapStages : []
@@ -164,10 +192,13 @@ export function sanitizeAboutPayload(about: AboutConfig): AboutConfig {
           .map((t) => clampString(t, 400))
           .filter(Boolean)
           .slice(0, 20),
+        imageUrl: clampString(st.imageUrl, 2048),
       })),
     keychainTitle: clampString(about.keychainTitle, 300),
     keychainDescription: clampString(about.keychainDescription, 3000),
     keychainProjectSlug: safeSlug,
+    keychainImageUrl: clampString(about.keychainImageUrl, 2048),
+    keychainMediaMode,
     oledScreens: safeOled,
     workPrograms: (
       Array.isArray(about.workPrograms) ? about.workPrograms : []
@@ -195,9 +226,7 @@ export function sanitizeProjectPayload(
   const slug = isValidFirestoreId(project.slug)
     ? project.slug
     : slugifyFirestoreId(project.title || id, 'proj');
-  const category = ALLOWED_PROJECT_CATEGORIES.includes(project.category)
-    ? project.category
-    : 'IoT & ESP32';
+  const category = clampString(project.category, 64) || 'IoT & ESP32';
 
   return {
     id,
@@ -253,9 +282,7 @@ export function sanitizeDocumentationPayload(
     ? item.id
     : slugifyFirestoreId(item.title || 'doc', 'doc');
   const type = ALLOWED_DOC_TYPES.includes(item.type) ? item.type : 'photo';
-  const category = ALLOWED_DOC_CATEGORIES.includes(item.category)
-    ? item.category
-    : 'Activity';
+  const category = clampString(item.category, 64) || 'Activity';
 
   return {
     id,
@@ -287,6 +314,205 @@ export function sanitizeIdeaInput(authorName: string, description: string): {
   return {
     authorName: safeAuthor,
     description: safeDesc,
+  };
+}
+
+export const ALLOWED_PAGE_KEYS: PageKey[] = [
+  'home',
+  'projects',
+  'ideas',
+  'documentation',
+  'about',
+];
+
+export const ALLOWED_BLOCK_VARIANTS: CanvasBlockVariant[] = [
+  'card',
+  'well',
+  'oled',
+  'minimal',
+];
+
+export const ALLOWED_FONT_SIZES: CanvasFontSize[] = [
+  'sm',
+  'base',
+  'lg',
+  'xl',
+  '2xl',
+];
+
+export const ALLOWED_BLOCK_ALIGNS: CanvasBlockAlign[] = [
+  'left',
+  'center',
+  'right',
+];
+
+export const ALLOWED_BLOCK_TYPES: CanvasBlockType[] = [
+  'text',
+  'image',
+  'intro-widget',
+  'projects-widget',
+  'docs-widget',
+  'about-intro-widget',
+  'about-possibilities-widget',
+  'about-roadmap-widget',
+  'about-keychain-widget',
+  'about-programs-widget',
+];
+
+export const ALLOWED_BUTTON_VARIANTS: CanvasButtonVariant[] = [
+  'primary',
+  'coral',
+  'light',
+];
+
+export const ALLOWED_BUTTON_LAYOUTS: CanvasButtonLayout[] = ['right', 'bottom'];
+
+export const ALLOWED_IMAGE_POSITIONS: CanvasImagePosition[] = [
+  'top',
+  'left',
+  'right',
+];
+
+function sanitizeCategoryList(
+  rawList: unknown,
+  fallback: CategoryOption[]
+): CategoryOption[] {
+  if (!Array.isArray(rawList)) {
+    return structuredClone(fallback);
+  }
+  const seen = new Set<string>();
+  const out: CategoryOption[] = [];
+  for (const raw of rawList.slice(0, 24)) {
+    const id = clampString((raw as CategoryOption | undefined)?.id, 64);
+    const label = clampString((raw as CategoryOption | undefined)?.label, 64) || id;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, label });
+  }
+  return out;
+}
+
+function sanitizeOrderIds(rawOrder: unknown, maxLen: number): string[] {
+  if (!Array.isArray(rawOrder)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const val of rawOrder.slice(0, maxLen)) {
+    const id = clampString(val, MAX_ID_LENGTH);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
+}
+
+export function sanitizeStudioPayload(studio: StudioConfig | undefined): StudioConfig {
+  const rawTexts = studio?.pageTexts && typeof studio.pageTexts === 'object'
+    ? studio.pageTexts
+    : {};
+  const safeTexts: Record<string, string> = {};
+  for (const [rawKey, rawVal] of Object.entries(rawTexts).slice(0, 120)) {
+    const safeKey = clampString(rawKey, 80);
+    if (!safeKey || !/^[a-zA-Z0-9_.\-]+$/.test(safeKey)) continue;
+    safeTexts[safeKey] = clampString(rawVal, 1500);
+  }
+
+  const rawBlocks = Array.isArray(studio?.canvasBlocks) ? studio.canvasBlocks : [];
+  const safeBlocks: CanvasBlock[] = rawBlocks.slice(0, 64).map((blk, i) => {
+    const page: PageKey = ALLOWED_PAGE_KEYS.includes(blk?.page) ? blk.page : 'home';
+    const type: CanvasBlockType = ALLOWED_BLOCK_TYPES.includes(blk?.type)
+      ? blk.type
+      : 'text';
+    const variant: CanvasBlockVariant = ALLOWED_BLOCK_VARIANTS.includes(blk?.variant)
+      ? blk.variant
+      : 'card';
+    const fontSize: CanvasFontSize = ALLOWED_FONT_SIZES.includes(blk?.fontSize)
+      ? blk.fontSize
+      : 'lg';
+    const textAlign: CanvasBlockAlign = ALLOWED_BLOCK_ALIGNS.includes(blk?.textAlign)
+      ? blk.textAlign
+      : 'left';
+    const buttonVariant: CanvasButtonVariant = ALLOWED_BUTTON_VARIANTS.includes(
+      blk?.buttonVariant as CanvasButtonVariant
+    )
+      ? (blk.buttonVariant as CanvasButtonVariant)
+      : 'primary';
+    const buttonLayout: CanvasButtonLayout = ALLOWED_BUTTON_LAYOUTS.includes(
+      blk?.buttonLayout as CanvasButtonLayout
+    )
+      ? (blk.buttonLayout as CanvasButtonLayout)
+      : 'bottom';
+    const imagePosition: CanvasImagePosition = ALLOWED_IMAGE_POSITIONS.includes(
+      blk?.imagePosition as CanvasImagePosition
+    )
+      ? (blk.imagePosition as CanvasImagePosition)
+      : 'top';
+
+    const rawW = Number(blk?.wPct);
+    const wPct = Number.isFinite(rawW)
+      ? Math.min(100, Math.max(MIN_BLOCK_WIDTH_PCT, Math.round(rawW * 100) / 100))
+      : 33.33;
+    const rawH = Number(blk?.hPx);
+    const hPx = Number.isFinite(rawH)
+      ? Math.min(MAX_BLOCK_HEIGHT_PX, Math.max(MIN_BLOCK_HEIGHT_PX, Math.round(rawH)))
+      : 160;
+    const maxX = Math.max(0, 100 - wPct);
+    const rawX = Number(blk?.xPct);
+    const xPct = Number.isFinite(rawX) ? Math.min(maxX, Math.max(0, Math.round(rawX * 100) / 100)) : 0;
+    const rawY = Number(blk?.yPx);
+    const yPx = Number.isFinite(rawY) ? Math.min(MAX_CANVAS_Y_PX, Math.max(0, Math.round(rawY))) : 128;
+    const rawZ = Number(blk?.zIndex);
+    const zIndex = Number.isFinite(rawZ) ? Math.min(50, Math.max(1, Math.round(rawZ))) : 10 + i;
+    const rawMaxItems = Number(blk?.maxItems);
+    const maxItems = Number.isFinite(rawMaxItems)
+      ? Math.min(12, Math.max(1, Math.round(rawMaxItems)))
+      : 3;
+
+    return {
+      id: isValidFirestoreId(blk?.id) ? blk.id : `blk-${Date.now()}-${i}`,
+      page,
+      type,
+      xPct,
+      yPx,
+      wPct,
+      hPx,
+      zIndex,
+      kicker: clampString(blk?.kicker, 200),
+      text: clampString(blk?.text, 500),
+      subtitle: clampString(blk?.subtitle, 1500),
+      textAlign,
+      fontSize,
+      variant,
+      imageUrl: clampString(blk?.imageUrl, 2048),
+      imagePosition,
+      caption: clampString(blk?.caption, 300),
+      aspectLock: Boolean(blk?.aspectLock),
+      buttonEnabled: Boolean(blk?.buttonEnabled),
+      buttonText: clampString(blk?.buttonText, 80),
+      buttonHref: clampString(blk?.buttonHref, 512),
+      buttonVariant,
+      buttonLayout,
+      filterCategory: clampString(blk?.filterCategory, 64) || 'Featured',
+      maxItems,
+      includePreviewPhotos: Boolean(blk?.includePreviewPhotos),
+      showHeaderButton: blk?.showHeaderButton !== false,
+    };
+  });
+
+  return {
+    pageTexts: safeTexts,
+    canvasBlocks: safeBlocks,
+    projectCategories: sanitizeCategoryList(
+      studio?.projectCategories,
+      DEFAULT_PROJECT_CATEGORIES
+    ),
+    documentationCategories: sanitizeCategoryList(
+      studio?.documentationCategories,
+      DEFAULT_DOC_CATEGORIES
+    ),
+    projectOrder: sanitizeOrderIds(studio?.projectOrder, 100),
+    documentationOrder: sanitizeOrderIds(studio?.documentationOrder, 150),
+    homeCanvasSeeded: studio?.homeCanvasSeeded !== false,
+    aboutCanvasSeeded: studio?.aboutCanvasSeeded !== false,
   };
 }
 

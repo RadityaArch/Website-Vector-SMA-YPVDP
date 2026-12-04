@@ -1,13 +1,157 @@
 import type {
   AboutOledScreen,
+  CanvasBlock,
+  CanvasImagePosition,
+  CategoryOption,
+  KeychainMediaMode,
   OledPatternType,
+  PageKey,
   SiteContent,
+  StudioConfig,
 } from '../types.ts';
+import {
+  DEFAULT_DOC_CATEGORIES,
+  DEFAULT_PROJECT_CATEGORIES,
+} from './labels.ts';
+import {
+  DEFAULT_ABOUT_CANVAS_BLOCKS,
+  DEFAULT_HOME_CANVAS_BLOCKS,
+} from './snapLayout.ts';
+
+export interface PageTextDescriptor {
+  key: string;
+  pageLabel:
+    | 'Navigasi'
+    | 'Beranda'
+    | 'Proyek'
+    | 'Detail Proyek'
+    | 'Board of Ideas'
+    | 'Dokumentasi'
+    | 'Tentang'
+    | 'Footer';
+  sectionLabel: string;
+  label: string;
+  defaultValue: string;
+  multiline?: boolean;
+}
+
+export const PAGE_TEXT_CATALOG: PageTextDescriptor[] = [
+  // Navigasi
+  { key: 'nav.brand', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Nama Brand Navbar', defaultValue: 'VECTOR' },
+  { key: 'nav.home', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Tautan Beranda', defaultValue: 'Beranda' },
+  { key: 'nav.projects', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Tautan Proyek', defaultValue: 'Proyek' },
+  { key: 'nav.ideas', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Tautan Board of Ideas', defaultValue: 'Board of Ideas' },
+  { key: 'nav.documentation', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Tautan Dokumentasi', defaultValue: 'Dokumentasi' },
+  { key: 'nav.about', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Tautan Tentang', defaultValue: 'Tentang' },
+  { key: 'nav.cta', pageLabel: 'Navigasi', sectionLabel: 'Bilah Navigasi', label: 'Tombol Utama Navbar', defaultValue: 'Program 2027' },
+
+  // Beranda
+  { key: 'home.heroSubTitle', pageLabel: 'Beranda', sectionLabel: 'Hero Beranda', label: 'Sub-judul Sekolah di Hero', defaultValue: 'SMA YPVDP' },
+  { key: 'home.ctaProjects', pageLabel: 'Beranda', sectionLabel: 'Hero Beranda', label: 'Tombol CTA Proyek', defaultValue: 'Jelajahi Proyek' },
+  { key: 'home.ctaIdeas', pageLabel: 'Beranda', sectionLabel: 'Hero Beranda', label: 'Tombol CTA Board of Ideas', defaultValue: 'Board of Ideas' },
+  { key: 'home.ctaAbout', pageLabel: 'Beranda', sectionLabel: 'Hero Beranda', label: 'Tombol CTA Tentang', defaultValue: 'Tentang VECTOR' },
+  { key: 'home.introRoadmapBtn', pageLabel: 'Beranda', sectionLabel: 'Pengenalan', label: 'Tombol Peta Jalan', defaultValue: 'Peta Jalan Belajar 5 Tahap' },
+  { key: 'home.allProjectsBtn', pageLabel: 'Beranda', sectionLabel: 'Proyek Pilihan', label: 'Tombol Semua Proyek', defaultValue: 'Semua Proyek' },
+  { key: 'home.projectCardLink', pageLabel: 'Beranda', sectionLabel: 'Proyek Pilihan', label: 'Label Tautan Kartu Proyek', defaultValue: 'Detail Proyek' },
+  { key: 'home.openArchiveBtn', pageLabel: 'Beranda', sectionLabel: 'Dokumentasi', label: 'Tombol Buka Arsip', defaultValue: 'Buka Arsip' },
+  { key: 'home.bottomCtaBtn', pageLabel: 'Beranda', sectionLabel: 'Banner Bawah', label: 'Tombol Banner Ajakan', defaultValue: 'Tentang VECTOR' },
+
+  // Proyek
+  { key: 'projects.title', pageLabel: 'Proyek', sectionLabel: 'Header Proyek', label: 'Judul Utama Halaman Proyek', defaultValue: 'Proyek Rekayasa & Robotika' },
+  { key: 'projects.subtitle', pageLabel: 'Proyek', sectionLabel: 'Header Proyek', label: 'Subjudul Halaman Proyek', defaultValue: 'Eksperimen perangkat keras, simpul sensor IoT ESP32, dan karya robotika anggota VECTOR SMA YPVDP.', multiline: true },
+  { key: 'projects.filterAll', pageLabel: 'Proyek', sectionLabel: 'Filter & Kartu', label: 'Label Tab Semua Proyek', defaultValue: 'Semua Proyek' },
+  { key: 'projects.cardCta', pageLabel: 'Proyek', sectionLabel: 'Filter & Kartu', label: 'Teks Tautan Kartu Proyek', defaultValue: 'Lihat Detail Teknis' },
+  { key: 'projects.emptyTitle', pageLabel: 'Proyek', sectionLabel: 'Status Kosong', label: 'Judul Saat Kosong', defaultValue: 'Belum ada proyek pada kategori ini.' },
+  { key: 'projects.emptyBody', pageLabel: 'Proyek', sectionLabel: 'Status Kosong', label: 'Penjelasan Saat Kosong', defaultValue: 'Pilih kategori lain atau tambahkan proyek baru melalui Mode Editor.' },
+
+  // Detail Proyek
+  { key: 'projectDetail.backBtn', pageLabel: 'Detail Proyek', sectionLabel: 'Navigasi Detail', label: 'Tombol Kembali', defaultValue: 'Kembali ke Semua Proyek' },
+  { key: 'projectDetail.problemTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Rumusan Masalah', defaultValue: 'Rumusan Masalah' },
+  { key: 'projectDetail.objectivesTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Tujuan', defaultValue: 'Tujuan' },
+  { key: 'projectDetail.howItWorksTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Cara Kerja', defaultValue: 'Cara Kerja Proyek' },
+  { key: 'projectDetail.componentsTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Komponen & Teknologi', defaultValue: 'Komponen & Teknologi' },
+  { key: 'projectDetail.colComponent', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Header Kolom Komponen', defaultValue: 'Komponen' },
+  { key: 'projectDetail.colRole', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Header Kolom Fungsi', defaultValue: 'Fungsi' },
+  { key: 'projectDetail.processTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Proses Pengembangan', defaultValue: 'Proses Pengembangan' },
+  { key: 'projectDetail.galleryTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Media & Galeri', defaultValue: 'Media & Galeri Proyek' },
+  { key: 'projectDetail.resultsTitle', pageLabel: 'Detail Proyek', sectionLabel: 'Bagian Konten', label: 'Judul Hasil & Capaian', defaultValue: 'Hasil & Capaian' },
+
+  // Board of Ideas
+  { key: 'ideas.kicker', pageLabel: 'Board of Ideas', sectionLabel: 'Header Board', label: 'Label Pengantar Atas', defaultValue: 'Papan Gagasan Komunitas VECTOR' },
+  { key: 'ideas.title', pageLabel: 'Board of Ideas', sectionLabel: 'Header Board', label: 'Judul Utama Board of Ideas', defaultValue: 'Board of Ideas' },
+  { key: 'ideas.subtitle', pageLabel: 'Board of Ideas', sectionLabel: 'Header Board', label: 'Subjudul Penjelasan', defaultValue: 'Posting gagasan proyek langsung tanpa login. Suara terbanyak otomatis naik ke posisi teratas.', multiline: true },
+  { key: 'ideas.addButton', pageLabel: 'Board of Ideas', sectionLabel: 'Header Board', label: 'Tombol Tambah Ide', defaultValue: 'Tambah Ide' },
+  { key: 'ideas.supportLabel', pageLabel: 'Board of Ideas', sectionLabel: 'Kartu Ide', label: 'Label Dukungan Komunitas', defaultValue: 'Dukungan Komunitas' },
+  { key: 'ideas.emptyTitle', pageLabel: 'Board of Ideas', sectionLabel: 'Status Kosong', label: 'Judul Saat Board Kosong', defaultValue: 'Papan Ide Masih Kosong' },
+  { key: 'ideas.emptyBody', pageLabel: 'Board of Ideas', sectionLabel: 'Status Kosong', label: 'Subjudul Saat Board Kosong', defaultValue: 'Klik tombol Tambah Ide untuk menuliskan nama dan gagasan proyek pertama Anda.' },
+
+  // Dokumentasi
+  { key: 'docs.title', pageLabel: 'Dokumentasi', sectionLabel: 'Header Dokumentasi', label: 'Judul Halaman Dokumentasi', defaultValue: 'Dokumentasi & Media' },
+  { key: 'docs.subtitle', pageLabel: 'Dokumentasi', sectionLabel: 'Header Dokumentasi', label: 'Subjudul Dokumentasi', defaultValue: 'Arsip kegiatan workshop, pengembangan prototipe, video YouTube, serta unggahan Instagram VECTOR SMA YPVDP.', multiline: true },
+  { key: 'docs.filterAll', pageLabel: 'Dokumentasi', sectionLabel: 'Filter & Kartu', label: 'Label Tab Semua Entri', defaultValue: 'Semua Entri' },
+  { key: 'docs.photoAction', pageLabel: 'Dokumentasi', sectionLabel: 'Filter & Kartu', label: 'Label Tombol Foto Penuh', defaultValue: 'Lihat Foto Penuh' },
+  { key: 'docs.videoAction', pageLabel: 'Dokumentasi', sectionLabel: 'Filter & Kartu', label: 'Label Tombol Putar Video', defaultValue: 'Putar Video' },
+  { key: 'docs.emptyHint', pageLabel: 'Dokumentasi', sectionLabel: 'Status Kosong', label: 'Keterangan Saat Kosong', defaultValue: 'Pilih filter lain atau tambahkan dokumentasi melalui Mode Editor.' },
+
+  // Tentang
+  { key: 'about.profileKicker', pageLabel: 'Tentang', sectionLabel: 'Profil Organisasi', label: 'Label Atas Profil', defaultValue: 'Profil Organisasi SMA YPVDP' },
+  { key: 'about.specLabelOrg', pageLabel: 'Tentang', sectionLabel: 'Plakat Spesifikasi', label: 'Label Baris Ekskul', defaultValue: 'Ekstrakurikuler' },
+  { key: 'about.specLabelChair', pageLabel: 'Tentang', sectionLabel: 'Plakat Spesifikasi', label: 'Label Baris Ketua', defaultValue: 'Ketua Ekskul' },
+  { key: 'about.specLabelFocus', pageLabel: 'Tentang', sectionLabel: 'Plakat Spesifikasi', label: 'Label Baris Fokus', defaultValue: 'Fokus Utama' },
+  { key: 'about.specLabelPlatform', pageLabel: 'Tentang', sectionLabel: 'Plakat Spesifikasi', label: 'Label Baris Platform', defaultValue: 'Platform Utama' },
+  { key: 'about.possibilitiesKicker', pageLabel: 'Tentang', sectionLabel: 'Peluang Proyek', label: 'Kicker Peluang Proyek', defaultValue: 'Bidang Rekayasa Terapan' },
+  { key: 'about.possibilitiesTitle', pageLabel: 'Tentang', sectionLabel: 'Peluang Proyek', label: 'Judul Peluang Proyek', defaultValue: 'Peluang & Contoh Proyek' },
+  { key: 'about.possibilitiesSubtitle', pageLabel: 'Tentang', sectionLabel: 'Peluang Proyek', label: 'Subjudul Peluang Proyek', defaultValue: 'Pilih bidang di sebelah kiri untuk meninjau inovasi dan perangkat keras utamanya.', multiline: true },
+  { key: 'about.hardwareLabel', pageLabel: 'Tentang', sectionLabel: 'Peluang Proyek', label: 'Label Perangkat Keras', defaultValue: 'Perangkat Keras Utama' },
+  { key: 'about.roadmapKicker', pageLabel: 'Tentang', sectionLabel: 'Peta Jalan', label: 'Kicker Peta Jalan', defaultValue: 'Perkembangan Kompetensi Terstruktur' },
+  { key: 'about.roadmapTitle', pageLabel: 'Tentang', sectionLabel: 'Peta Jalan', label: 'Judul Peta Jalan', defaultValue: 'Peta Jalan Belajar' },
+  { key: 'about.roadmapProgressLabel', pageLabel: 'Tentang', sectionLabel: 'Peta Jalan', label: 'Label Tahap Terpilih', defaultValue: 'Tahap Terpilih' },
+  { key: 'about.roadmapOutcomesTitle', pageLabel: 'Tentang', sectionLabel: 'Peta Jalan', label: 'Judul Daftar Capaian', defaultValue: 'Capaian Pembelajaran Utama' },
+  { key: 'about.keychainKicker', pageLabel: 'Tentang', sectionLabel: 'Proyek Perdana OLED', label: 'Kicker Proyek Perdana', defaultValue: 'Proyek Pengenalan Pertama' },
+  { key: 'about.keychainSpecBtn', pageLabel: 'Tentang', sectionLabel: 'Proyek Perdana OLED', label: 'Tombol Spesifikasi', defaultValue: 'Baca Spesifikasi Lengkap' },
+  { key: 'about.keychainSwitchBtn', pageLabel: 'Tentang', sectionLabel: 'Proyek Perdana OLED', label: 'Tombol Ganti Tampilan OLED', defaultValue: 'Ganti Tampilan' },
+  { key: 'about.programsKicker', pageLabel: 'Tentang', sectionLabel: 'Program Kerja', label: 'Kicker Program Kerja', defaultValue: 'Jadwal Resmi Periode 2027' },
+  { key: 'about.programsTitle', pageLabel: 'Tentang', sectionLabel: 'Program Kerja', label: 'Judul Program Kerja', defaultValue: 'Program Kerja Tahunan 2027' },
+  { key: 'about.programsPdfBtn', pageLabel: 'Tentang', sectionLabel: 'Program Kerja', label: 'Tombol PDF Resmi', defaultValue: 'Dokumen PDF Resmi 2027' },
+
+  // Footer
+  { key: 'footer.navTitle', pageLabel: 'Footer', sectionLabel: 'Footer', label: 'Judul Kolom Navigasi', defaultValue: 'Navigasi' },
+  { key: 'footer.periodTitle', pageLabel: 'Footer', sectionLabel: 'Footer', label: 'Judul Kolom Periode', defaultValue: 'Periode 2027' },
+  { key: 'footer.chairLabel', pageLabel: 'Footer', sectionLabel: 'Footer', label: 'Label Ketua Ekskul', defaultValue: 'Ketua Ekskul:' },
+  { key: 'footer.pdfBtn', pageLabel: 'Footer', sectionLabel: 'Footer', label: 'Tombol PDF Footer', defaultValue: 'Dokumen Program Kerja (PDF)' },
+  { key: 'footer.bottomRight', pageLabel: 'Footer', sectionLabel: 'Footer', label: 'Teks Bawah Kanan Footer', defaultValue: 'SMA YPVDP · Periode 2027' },
+];
+
+export const DEFAULT_PAGE_TEXTS: Record<string, string> = Object.fromEntries(
+  PAGE_TEXT_CATALOG.map((item) => [item.key, item.defaultValue])
+);
+
+export const DEFAULT_STUDIO_CONFIG: StudioConfig = {
+  pageTexts: { ...DEFAULT_PAGE_TEXTS },
+  canvasBlocks: [
+    ...structuredClone(DEFAULT_HOME_CANVAS_BLOCKS),
+    ...structuredClone(DEFAULT_ABOUT_CANVAS_BLOCKS),
+  ],
+  projectCategories: structuredClone(DEFAULT_PROJECT_CATEGORIES),
+  documentationCategories: structuredClone(DEFAULT_DOC_CATEGORIES),
+  projectOrder: [],
+  documentationOrder: [],
+  homeCanvasSeeded: true,
+  aboutCanvasSeeded: true,
+};
+
+const VALID_PAGE_KEYS: PageKey[] = [
+  'home',
+  'projects',
+  'ideas',
+  'documentation',
+  'about',
+];
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   landing: {
     heroKicker: 'SMA YPVDP · Vidatra Engineering, Coding, Technology of Robotics',
-    heroImageUrl: '/src/assets/images/hero_vector_robotics_workshop_1796231292950.jpg',
+    heroImageUrl: '/images/hero-vector-lab.svg',
     heroHeadline: 'VECTOR',
     heroSubheadline:
       'VECTOR (Vidatra Engineering, Coding, Technology of Robotics) adalah organisasi ekstrakurikuler siswa yang menumbuhkan keterampilan praktis di bidang elektronika, mikrokontroler ESP32, sistem IoT, dan robotika otonom.',
@@ -438,6 +582,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     keychainDescription:
       'Proyek pembuka bagi setiap anggota baru berupa gantungan kunci PCB khusus yang dilengkapi layar grafis OLED 0,96 inci. Proyek ini mengenalkan dasar elektronika, penyolderan, komunikasi I2C, dan pemrograman piksel bitmap untuk menampilkan animasi ikon ekspresi pada layar OLED secara langsung.',
     keychainProjectSlug: 'vector-identity-keychain',
+    keychainImageUrl: '',
+    keychainMediaMode: 'oled',
     oledScreens: [
       { label: 'Smiley', pattern: 'smiley' },
       { label: 'Kedip', pattern: 'wink' },
@@ -490,6 +636,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     workProgramPdfUrl:
       '/assets/aistudio/PROGRAM_KERJA_EKSTRAKURIKULER_VECTOR_PERIODE_2027_3091cc05.pdf',
   },
+  studio: structuredClone(DEFAULT_STUDIO_CONFIG),
 };
 
 const VALID_PATTERNS: OledPatternType[] = [
@@ -533,6 +680,152 @@ function normalizeOledScreens(raw: unknown): AboutOledScreen[] {
   return normalized;
 }
 
+function normalizeCategoryOptions(
+  raw: unknown,
+  fallback: CategoryOption[]
+): CategoryOption[] {
+  if (!Array.isArray(raw)) {
+    return structuredClone(fallback);
+  }
+  const seen = new Set<string>();
+  const list: CategoryOption[] = [];
+  for (const item of raw.slice(0, 24)) {
+    const obj = (item || {}) as Record<string, unknown>;
+    const id = typeof obj.id === 'string' ? obj.id.trim().slice(0, 64) : '';
+    const label =
+      typeof obj.label === 'string' && obj.label.trim()
+        ? obj.label.trim().slice(0, 64)
+        : id;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    list.push({ id, label });
+  }
+  return list;
+}
+
+function normalizeStudioConfig(raw: Partial<StudioConfig> | undefined): StudioConfig {
+  const defaults = structuredClone(DEFAULT_STUDIO_CONFIG);
+  if (!raw || typeof raw !== 'object') {
+    return defaults;
+  }
+
+  const pageTexts: Record<string, string> = { ...defaults.pageTexts };
+  if (raw.pageTexts && typeof raw.pageTexts === 'object') {
+    for (const [k, v] of Object.entries(raw.pageTexts)) {
+      if (typeof v === 'string') {
+        pageTexts[k] = v;
+      }
+    }
+  }
+
+  const validTypes = [
+    'text',
+    'image',
+    'intro-widget',
+    'projects-widget',
+    'docs-widget',
+    'about-intro-widget',
+    'about-possibilities-widget',
+    'about-roadmap-widget',
+    'about-keychain-widget',
+    'about-programs-widget',
+  ] as const;
+
+  let canvasBlocks: CanvasBlock[] = Array.isArray(raw.canvasBlocks)
+    ? raw.canvasBlocks
+        .filter((blk) => blk && typeof blk === 'object')
+        .map((blk, i) => ({
+          id:
+            typeof blk.id === 'string' && blk.id.trim()
+              ? blk.id.trim()
+              : `blk-${Date.now()}-${i}`,
+          page: VALID_PAGE_KEYS.includes(blk.page) ? blk.page : 'home',
+          type: (validTypes.includes(blk.type as (typeof validTypes)[number])
+            ? blk.type
+            : 'text') as (typeof validTypes)[number],
+          xPct: Number.isFinite(Number(blk.xPct)) ? Number(blk.xPct) : 0,
+          yPx: Number.isFinite(Number(blk.yPx)) ? Number(blk.yPx) : 144,
+          wPct: Number.isFinite(Number(blk.wPct)) ? Number(blk.wPct) : 33.33,
+          hPx: Number.isFinite(Number(blk.hPx)) ? Number(blk.hPx) : 160,
+          zIndex: Number.isFinite(Number(blk.zIndex)) ? Number(blk.zIndex) : 10 + i,
+          kicker: typeof blk.kicker === 'string' ? blk.kicker : '',
+          text: typeof blk.text === 'string' ? blk.text : '',
+          subtitle: typeof blk.subtitle === 'string' ? blk.subtitle : '',
+          textAlign: (blk.textAlign === 'center' || blk.textAlign === 'right'
+            ? blk.textAlign
+            : 'left') as 'left' | 'center' | 'right',
+          fontSize: (['sm', 'base', 'lg', 'xl', '2xl'].includes(String(blk.fontSize))
+            ? blk.fontSize
+            : 'lg') as 'sm' | 'base' | 'lg' | 'xl' | '2xl',
+          variant: (['card', 'well', 'oled', 'minimal'].includes(String(blk.variant))
+            ? blk.variant
+            : 'card') as 'card' | 'well' | 'oled' | 'minimal',
+          imageUrl: typeof blk.imageUrl === 'string' ? blk.imageUrl : '',
+          imagePosition: (blk.imagePosition === 'left' || blk.imagePosition === 'right'
+            ? blk.imagePosition
+            : 'top') as CanvasImagePosition,
+          caption: typeof blk.caption === 'string' ? blk.caption : '',
+          aspectLock: Boolean(blk.aspectLock),
+          buttonEnabled: Boolean(blk.buttonEnabled),
+          buttonText: typeof blk.buttonText === 'string' ? blk.buttonText : '',
+          buttonHref: typeof blk.buttonHref === 'string' ? blk.buttonHref : '',
+          buttonVariant: (['primary', 'coral', 'light'].includes(
+            String(blk.buttonVariant)
+          )
+            ? blk.buttonVariant
+            : 'primary') as 'primary' | 'coral' | 'light',
+          buttonLayout: (blk.buttonLayout === 'right' ? 'right' : 'bottom') as
+            | 'right'
+            | 'bottom',
+          filterCategory:
+            typeof blk.filterCategory === 'string' && blk.filterCategory.trim()
+              ? blk.filterCategory
+              : 'Featured',
+          maxItems: Number.isFinite(Number(blk.maxItems))
+            ? Math.min(12, Math.max(1, Number(blk.maxItems)))
+            : 3,
+          includePreviewPhotos: Boolean(blk.includePreviewPhotos),
+          showHeaderButton: blk.showHeaderButton !== false,
+        }))
+    : [];
+
+  // Migrate legacy saved studio configs once so existing Beranda and Tentang sections start on canvas
+  const hasBuiltInHomeSec = canvasBlocks.some(
+    (b) => b.page === 'home' && b.id.startsWith('home-sec-')
+  );
+  if (raw.homeCanvasSeeded !== true && !hasBuiltInHomeSec) {
+    canvasBlocks = [...structuredClone(DEFAULT_HOME_CANVAS_BLOCKS), ...canvasBlocks];
+  }
+
+  const hasBuiltInAboutSec = canvasBlocks.some(
+    (b) => b.page === 'about' && b.id.startsWith('about-sec-')
+  );
+  if (raw.aboutCanvasSeeded !== true && !hasBuiltInAboutSec) {
+    canvasBlocks = [...canvasBlocks, ...structuredClone(DEFAULT_ABOUT_CANVAS_BLOCKS)];
+  }
+
+  return {
+    pageTexts,
+    canvasBlocks,
+    projectCategories: normalizeCategoryOptions(
+      raw.projectCategories,
+      DEFAULT_PROJECT_CATEGORIES
+    ),
+    documentationCategories: normalizeCategoryOptions(
+      raw.documentationCategories,
+      DEFAULT_DOC_CATEGORIES
+    ),
+    projectOrder: Array.isArray(raw.projectOrder)
+      ? raw.projectOrder.map(String).filter(Boolean)
+      : [],
+    documentationOrder: Array.isArray(raw.documentationOrder)
+      ? raw.documentationOrder.map(String).filter(Boolean)
+      : [],
+    homeCanvasSeeded: true,
+    aboutCanvasSeeded: true,
+  };
+}
+
 export function normalizeSiteContent(parsed: Partial<SiteContent> | null | undefined): SiteContent {
   const defaults = structuredClone(DEFAULT_SITE_CONTENT);
   if (!parsed || typeof parsed !== 'object') {
@@ -541,11 +834,22 @@ export function normalizeSiteContent(parsed: Partial<SiteContent> | null | undef
 
   const landingInput = (parsed.landing || {}) as Partial<SiteContent['landing']>;
   const aboutInput = (parsed.about || {}) as Partial<SiteContent['about']>;
+  const sanitizedHeroUrl =
+    typeof landingInput.heroImageUrl === 'string' &&
+    landingInput.heroImageUrl.includes('hero_vector_robotics_workshop_')
+      ? '/images/hero-vector-lab.svg'
+      : landingInput.heroImageUrl;
+
+  const keychainMediaMode: KeychainMediaMode =
+    aboutInput.keychainMediaMode === 'image' || aboutInput.keychainMediaMode === 'both'
+      ? aboutInput.keychainMediaMode
+      : 'oled';
 
   return {
     landing: {
       ...defaults.landing,
       ...landingInput,
+      heroImageUrl: sanitizedHeroUrl ?? defaults.landing.heroImageUrl,
       disciplines:
         Array.isArray(landingInput.disciplines) && landingInput.disciplines.length > 0
           ? landingInput.disciplines
@@ -563,16 +867,28 @@ export function normalizeSiteContent(parsed: Partial<SiteContent> | null | undef
     about: {
       ...defaults.about,
       ...aboutInput,
+      keychainImageUrl:
+        typeof aboutInput.keychainImageUrl === 'string'
+          ? aboutInput.keychainImageUrl
+          : '',
+      keychainMediaMode,
       possibilities: Array.isArray(aboutInput.possibilities)
-        ? aboutInput.possibilities
+        ? aboutInput.possibilities.map((p) => ({
+            ...p,
+            imageUrl: typeof p.imageUrl === 'string' ? p.imageUrl : '',
+          }))
         : defaults.about.possibilities,
       roadmapStages: Array.isArray(aboutInput.roadmapStages)
-        ? aboutInput.roadmapStages
+        ? aboutInput.roadmapStages.map((st) => ({
+            ...st,
+            imageUrl: typeof st.imageUrl === 'string' ? st.imageUrl : '',
+          }))
         : defaults.about.roadmapStages,
       oledScreens: normalizeOledScreens(aboutInput.oledScreens),
       workPrograms: Array.isArray(aboutInput.workPrograms)
         ? aboutInput.workPrograms
         : defaults.about.workPrograms,
     },
+    studio: normalizeStudioConfig(parsed.studio),
   };
 }

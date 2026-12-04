@@ -178,6 +178,14 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "keychainImageUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "keychainMediaMode": {
+          "type": "string",
+          "enum": ["oled", "image", "both"]
+        },
         "oledScreens": {
           "type": "array",
           "description": "Non-text pixel art OLED screen modes (max 12 items)."
@@ -228,6 +236,70 @@
         "updatedAt"
       ]
     },
+    "StudioConfig": {
+      "title": "StudioConfig",
+      "description": "Configuration document for custom UI copy overrides and freeform precision-snap canvas blocks across pages.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "pageTexts": {
+          "type": "object",
+          "description": "Dictionary of UI text key overrides (max 120 keys)."
+        },
+        "canvasBlocks": {
+          "type": "array",
+          "description": "Positioned freeform text, image, and widget blocks snapped to the 24-column layout grid (max 64 items)."
+        },
+        "projectCategories": {
+          "type": "array",
+          "description": "Customizable project category tabs (max 24 items)."
+        },
+        "documentationCategories": {
+          "type": "array",
+          "description": "Customizable documentation category tabs (max 24 items)."
+        },
+        "projectOrder": {
+          "type": "array",
+          "description": "Ordered list of project document IDs (max 100 items)."
+        },
+        "documentationOrder": {
+          "type": "array",
+          "description": "Ordered list of documentation entry IDs (max 150 items)."
+        },
+        "homeCanvasSeeded": {
+          "type": "boolean",
+          "description": "Whether initial home sections have been seeded into canvasBlocks."
+        },
+        "aboutCanvasSeeded": {
+          "type": "boolean",
+          "description": "Whether initial about sections have been seeded into canvasBlocks."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "visibility",
+        "pageTexts",
+        "canvasBlocks",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "Project": {
       "title": "Project",
       "description": "An engineering, IoT, electronics, or robotics project published by VECTOR.",
@@ -256,7 +328,8 @@
         },
         "category": {
           "type": "string",
-          "enum": ["IoT & ESP32", "Robotics", "Electronics", "Embedded Systems"]
+          "minLength": 1,
+          "maxLength": 64
         },
         "year": {
           "type": "string",
@@ -383,7 +456,8 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Activity", "Workshop", "Event", "Development"]
+          "minLength": 1,
+          "maxLength": 64
         },
         "date": {
           "type": "string",
@@ -586,6 +660,10 @@
     "/site_config/about": {
       "schema": { "$ref": "#/entities/AboutConfig" },
       "description": "Singleton document storing VECTOR about page sections, OLED screen modes, work programs, and footer metadata."
+    },
+    "/site_config/studio": {
+      "schema": { "$ref": "#/entities/StudioConfig" },
+      "description": "Singleton document storing VECTOR UI text overrides and precision-snap freeform canvas blocks."
     },
     "/projects/{projectId}": {
       "schema": { "$ref": "#/entities/Project" },

@@ -1,8 +1,4 @@
-export type ProjectCategory =
-  | 'IoT & ESP32'
-  | 'Robotics'
-  | 'Electronics'
-  | 'Embedded Systems';
+export type ProjectCategory = string;
 
 export interface ProjectComponent {
   name: string;
@@ -37,11 +33,12 @@ export interface ProjectItem {
 
 export type DocumentationType = 'photo' | 'youtube' | 'instagram';
 
-export type DocumentationCategory =
-  | 'Activity'
-  | 'Workshop'
-  | 'Event'
-  | 'Development';
+export type DocumentationCategory = string;
+
+export interface CategoryOption {
+  id: string;
+  label: string;
+}
 
 export interface DocumentationItem {
   id: string;
@@ -92,6 +89,7 @@ export interface AboutPossibility {
   summary: string;
   focus: string;
   hardware: string;
+  imageUrl?: string;
 }
 
 export interface AboutRoadmapStage {
@@ -100,6 +98,7 @@ export interface AboutRoadmapStage {
   duration: string;
   summary: string;
   topics: string[];
+  imageUrl?: string;
 }
 
 export type OledPatternType = 'smiley' | 'wink' | 'robot' | 'heart' | 'wave';
@@ -118,6 +117,8 @@ export interface AboutWorkProgram {
   outcomes: string;
 }
 
+export type KeychainMediaMode = 'oled' | 'image' | 'both';
+
 export interface AboutConfig {
   introTitle: string;
   introParagraph1: string;
@@ -133,9 +134,78 @@ export interface AboutConfig {
   keychainTitle: string;
   keychainDescription: string;
   keychainProjectSlug: string;
+  keychainImageUrl?: string;
+  keychainMediaMode?: KeychainMediaMode;
   oledScreens: AboutOledScreen[];
   workPrograms: AboutWorkProgram[];
   workProgramPdfUrl: string;
+}
+
+export type PageKey = 'home' | 'projects' | 'ideas' | 'documentation' | 'about';
+
+export type CanvasBlockType =
+  | 'text'
+  | 'image'
+  | 'intro-widget'
+  | 'projects-widget'
+  | 'docs-widget'
+  | 'about-intro-widget'
+  | 'about-possibilities-widget'
+  | 'about-roadmap-widget'
+  | 'about-keychain-widget'
+  | 'about-programs-widget';
+
+export type CanvasBlockVariant = 'card' | 'well' | 'oled' | 'minimal';
+
+export type CanvasBlockAlign = 'left' | 'center' | 'right';
+
+export type CanvasFontSize = 'sm' | 'base' | 'lg' | 'xl' | '2xl';
+
+export type CanvasButtonVariant = 'primary' | 'coral' | 'light';
+
+export type CanvasButtonLayout = 'right' | 'bottom';
+
+export type CanvasImagePosition = 'top' | 'left' | 'right';
+
+export interface CanvasBlock {
+  id: string;
+  page: PageKey;
+  type: CanvasBlockType;
+  xPct: number;
+  yPx: number;
+  wPct: number;
+  hPx: number;
+  zIndex: number;
+  text: string;
+  kicker?: string;
+  subtitle?: string;
+  textAlign: CanvasBlockAlign;
+  fontSize: CanvasFontSize;
+  variant: CanvasBlockVariant;
+  imageUrl: string;
+  imagePosition?: CanvasImagePosition;
+  caption?: string;
+  aspectLock?: boolean;
+  buttonEnabled?: boolean;
+  buttonText?: string;
+  buttonHref?: string;
+  buttonVariant?: CanvasButtonVariant;
+  buttonLayout?: CanvasButtonLayout;
+  filterCategory?: string;
+  maxItems?: number;
+  includePreviewPhotos?: boolean;
+  showHeaderButton?: boolean;
+}
+
+export interface StudioConfig {
+  pageTexts: Record<string, string>;
+  canvasBlocks: CanvasBlock[];
+  projectCategories?: CategoryOption[];
+  documentationCategories?: CategoryOption[];
+  projectOrder?: string[];
+  documentationOrder?: string[];
+  homeCanvasSeeded?: boolean;
+  aboutCanvasSeeded?: boolean;
 }
 
 export interface SiteContent {
@@ -143,6 +213,7 @@ export interface SiteContent {
   projects: ProjectItem[];
   documentation: DocumentationItem[];
   about: AboutConfig;
+  studio?: StudioConfig;
 }
 
 export interface IdeaItem {
@@ -154,4 +225,3 @@ export interface IdeaItem {
   netScore: number;
   createdAtMs: number;
 }
-

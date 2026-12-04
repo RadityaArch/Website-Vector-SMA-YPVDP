@@ -121,6 +121,10 @@ export function filterProjectsByCategory(
   category: 'All' | ProjectCategory
 ): ProjectItem[] {
   if (category === 'All') return projects;
+  if (category === 'Featured') {
+    const featured = projects.filter((p) => p.featuredOnLanding);
+    return featured.length > 0 ? featured : projects.slice(0, 3);
+  }
   return projects.filter((project) => project.category === category);
 }
 
@@ -129,10 +133,50 @@ export function filterDocumentation(
   filter: 'All' | DocumentationCategory | 'Videos'
 ): DocumentationItem[] {
   if (filter === 'All') return items;
+  if (filter === 'Featured') {
+    const featured = items.filter((item) => item.featuredOnLanding);
+    return featured.length > 0 ? featured : items.slice(0, 3);
+  }
   if (filter === 'Videos') {
     return items.filter((item) => item.type === 'youtube' || item.type === 'instagram');
   }
   return items.filter((item) => item.category === filter);
+}
+
+export function sortItemsByOrder<T extends { id: string }>(
+  items: T[],
+  orderIds?: string[]
+): T[] {
+  if (!Array.isArray(orderIds) || orderIds.length === 0) {
+    return items;
+  }
+  const rank = new Map<string, number>();
+  orderIds.forEach((id, idx) => {
+    if (!rank.has(id)) rank.set(id, idx);
+  });
+  return [...items].sort((a, b) => {
+    const ra = rank.get(a.id);
+    const rb = rank.get(b.id);
+    if (ra !== undefined && rb !== undefined) return ra - rb;
+    if (ra !== undefined) return -1;
+    if (rb !== undefined) return 1;
+    return 0;
+  });
+}
+
+export function moveItemInOrder(
+  currentIds: string[],
+  itemId: string,
+  direction: 'up' | 'down'
+): string[] {
+  const idx = currentIds.indexOf(itemId);
+  if (idx === -1) return currentIds;
+  const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+  if (targetIdx < 0 || targetIdx >= currentIds.length) return currentIds;
+  const next = [...currentIds];
+  const [moved] = next.splice(idx, 1);
+  next.splice(targetIdx, 0, moved);
+  return next;
 }
 
 export function isAllowedImageMime(mimeType: string): boolean {
@@ -152,4 +196,5 @@ export function computeVoteShare(upvotes: number, downvotes: number): number {
   if (total === 0) return 0;
   return Math.round((safeUp / total) * 100);
 }
+
 

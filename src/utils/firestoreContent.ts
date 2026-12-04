@@ -18,6 +18,7 @@ import type {
   LandingConfig,
   ProjectItem,
   SiteContent,
+  StudioConfig,
 } from '../types.ts';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase.ts';
 import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './content.ts';
@@ -29,6 +30,7 @@ import {
   sanitizeDocumentationPayload,
   sanitizeLandingPayload,
   sanitizeProjectPayload,
+  sanitizeStudioPayload,
   slugifyFirestoreId,
 } from './firestoreValidation.ts';
 
@@ -121,12 +123,14 @@ function stripDocMeta(
 function buildContentFromSnapshots(params: {
   landingData: Record<string, unknown> | null;
   aboutData: Record<string, unknown> | null;
+  studioData?: Record<string, unknown> | null;
   projectDocs: Array<Record<string, unknown>>;
   docDocs: Array<Record<string, unknown>>;
 }): SiteContent {
   const hasAnyCloudData =
     params.landingData !== null ||
     params.aboutData !== null ||
+    Boolean(params.studioData) ||
     params.projectDocs.length > 0 ||
     params.docDocs.length > 0;
 
@@ -155,6 +159,9 @@ function buildContentFromSnapshots(params: {
     about: params.aboutData
       ? (params.aboutData as unknown as AboutConfig)
       : undefined,
+    studio: params.studioData
+      ? (params.studioData as unknown as StudioConfig)
+      : undefined,
     projects: projects.length > 0 || params.landingData !== null ? projects : undefined,
     documentation:
       documentation.length > 0 || params.landingData !== null
@@ -169,6 +176,7 @@ export async function fetchSiteContentFromFirestore(): Promise<{
 }> {
   let landingData: Record<string, unknown> | null = null;
   let aboutData: Record<string, unknown> | null = null;
+  let studioData: Record<string, unknown> | null = null;
   const projectDocs: Array<Record<string, unknown>> = [];
   const docDocs: Array<Record<string, unknown>> = [];
 
@@ -188,6 +196,15 @@ export async function fetchSiteContentFromFirestore(): Promise<{
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, 'site_config/about');
+  }
+
+  try {
+    const studioSnap = await getDoc(doc(db, 'site_config', 'studio'));
+    if (studioSnap.exists()) {
+      studioData = studioSnap.data();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, 'site_config/studio');
   }
 
   try {
@@ -217,6 +234,7 @@ export async function fetchSiteContentFromFirestore(): Promise<{
     content: buildContentFromSnapshots({
       landingData,
       aboutData,
+      studioData,
       projectDocs,
       docDocs,
     }),
@@ -230,14 +248,22 @@ export function subscribeSiteContent(
 ): Unsubscribe {
   let landingData: Record<string, unknown> | null = null;
   let aboutData: Record<string, unknown> | null = null;
+  let studioData: Record<string, unknown> | null = null;
   let projectDocs: Array<Record<string, unknown>> = [];
   let docDocs: Array<Record<string, unknown>> = [];
-  let readyFlags = { landing: false, about: false, projects: false, docs: false };
+  let readyFlags = {
+    landing: false,
+    about: false,
+    studio: false,
+    projects: false,
+    docs: false,
+  };
 
   const emit = () => {
     if (
       !readyFlags.landing ||
       !readyFlags.about ||
+      !readyFlags.studio ||
       !readyFlags.projects ||
       !readyFlags.docs
     ) {
@@ -245,7 +271,13 @@ export function subscribeSiteContent(
     }
     const isSeeded = landingData !== null && aboutData !== null;
     onUpdate(
-      buildContentFromSnapshots({ landingData, aboutData, projectDocs, docDocs }),
+      buildContentFromSnapshots({
+        landingData,
+        aboutData,
+        studioData,
+        projectDocs,
+        docDocs,
+      }),
       isSeeded
     );
   };
@@ -280,6 +312,16 @@ export function subscribeSiteContent(
     (err) => reportError(err, OperationType.GET, 'site_config/about')
   );
 
+  const unsubStudio = onSnapshot(
+    doc(db, 'site_config', 'studio'),
+    (snap) => {
+      studioData = snap.exists() ? snap.data() : null;
+      readyFlags.studio = true;
+      emit();
+    },
+    (err) => reportError(err, OperationType.GET, 'site_config/studio')
+  );
+
   const unsubProjects = onSnapshot(
     query(collection(db, 'projects'), where('visibility', '==', 'public')),
     (snap) => {
@@ -303,6 +345,7 @@ export function subscribeSiteContent(
   return () => {
     unsubLanding();
     unsubAbout();
+    unsubStudio();
     unsubProjects();
     unsubDocs();
   };
@@ -480,6 +523,38 @@ export async function saveAboutToFirestore(
   }
 
   return normalizeSiteContent({ ...currentContent, about: safeAbout });
+}
+
+export async function saveStudioToFirestore(
+  studio: StudioConfig,
+  currentContent: SiteContent
+): Promise<SiteContent> {
+  const uid = requireAdminUid();
+  await ensureFirestoreSeeded(currentContent);
+  const safeStudio = sanitizeStudioPayload(studio);
+  const ref = doc(db, 'site_config', 'studio');
+
+  try {
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      await updateDoc(ref, {
+        ...safeStudio,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(ref, {
+        visibility: 'public',
+        ...safeStudio,
+        ownerUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'site_config/studio');
+  }
+
+  return normalizeSiteContent({ ...currentContent, studio: safeStudio });
 }
 
 export async function upsertProjectToFirestore(
@@ -846,6 +921,25 @@ export async function importSiteContentToFirestore(
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'site_config/about');
+  }
+
+  const safeStudio = sanitizeStudioPayload(normalized.studio);
+  try {
+    const studioRef = doc(db, 'site_config', 'studio');
+    const studioSnap = await getDoc(studioRef);
+    if (studioSnap.exists()) {
+      await updateDoc(studioRef, { ...safeStudio, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(studioRef, {
+        visibility: 'public',
+        ...safeStudio,
+        ownerUid: uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'site_config/studio');
   }
 
   const nextProjectIds = new Set<string>();

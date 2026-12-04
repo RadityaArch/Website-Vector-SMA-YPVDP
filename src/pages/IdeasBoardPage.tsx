@@ -8,6 +8,10 @@ import {
   X,
 } from 'lucide-react';
 import type { IdeaItem } from '../types.ts';
+import { useEdit } from '../contexts/EditContext.tsx';
+import { EditableText } from '../components/EditableText.tsx';
+import { PageCanvasLayer } from '../components/PageCanvasLayer.tsx';
+import { getRequiredCanvasHeightPx } from '../utils/snapLayout.ts';
 import {
   createIdeaInFirestore,
   deleteIdeaFromFirestore,
@@ -38,6 +42,12 @@ function formatIdeaDate(ms: number): string {
 }
 
 export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
+  const edit = useEdit();
+  const canvasBlocks = (edit?.content.studio?.canvasBlocks ?? []).filter(
+    (b) => b.page === 'ideas'
+  );
+  const canvasMinH = getRequiredCanvasHeightPx(canvasBlocks);
+
   const [ideas, setIdeas] = useState<IdeaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [boardError, setBoardError] = useState('');
@@ -137,7 +147,12 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
   };
 
   return (
-    <div className="py-10 sm:py-12">
+    <div
+      className="relative py-10 sm:py-12"
+      style={canvasMinH > 0 ? { minHeight: `${canvasMinH}px` } : undefined}
+    >
+      <PageCanvasLayer page="ideas" />
+
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-9">
         {/* Header Console Board of Ideas */}
         <header className="skeuo-card rounded-2xl p-7 sm:p-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -145,17 +160,39 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
             <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
             <div className="flex items-center gap-2 text-xs font-extrabold text-[#ea431c] dark:text-[#fb923c]">
               <Lightbulb className="w-4 h-4" aria-hidden="true" />
-              <span className="font-serif italic text-sm font-bold">
-                Papan Gagasan Komunitas VECTOR
-              </span>
+              <EditableText
+                as="span"
+                target={{
+                  kind: 'pageText',
+                  key: 'ideas.kicker',
+                  label: 'Label Pengantar Board of Ideas',
+                  fallback: 'Papan Gagasan Komunitas VECTOR',
+                }}
+                className="font-serif italic text-sm font-bold"
+              />
             </div>
-            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc] leading-tight">
-              Board of Ideas
-            </h1>
-            <p className="text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
-              Posting gagasan proyek langsung tanpa login. Suara terbanyak
-              otomatis naik ke posisi teratas.
-            </p>
+            <EditableText
+              as="h1"
+              target={{
+                kind: 'pageText',
+                key: 'ideas.title',
+                label: 'Judul Utama Board of Ideas',
+                fallback: 'Board of Ideas',
+              }}
+              className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc] leading-tight"
+            />
+            <EditableText
+              as="p"
+              target={{
+                kind: 'pageText',
+                key: 'ideas.subtitle',
+                label: 'Subjudul Penjelasan Board of Ideas',
+                multiline: true,
+                fallback:
+                  'Posting gagasan proyek langsung tanpa login. Suara terbanyak otomatis naik ke posisi teratas.',
+              }}
+              className="text-base text-[#334155] dark:text-[#cbd5e1] leading-relaxed"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -169,7 +206,15 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
               className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-extrabold text-white skeuo-btn-coral whitespace-nowrap"
             >
               <Plus className="w-5 h-5" aria-hidden="true" />
-              <span>Tambah Ide</span>
+              <EditableText
+                nestedInInteractive
+                target={{
+                  kind: 'pageText',
+                  key: 'ideas.addButton',
+                  label: 'Tombol Tambah Ide',
+                  fallback: 'Tambah Ide',
+                }}
+              />
             </button>
           </div>
         </header>
@@ -198,13 +243,28 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
               <Plus className="w-7 h-7" aria-hidden="true" />
             </div>
             <div className="space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
-                Papan Ide Masih Kosong
-              </h2>
-              <p className="text-sm text-[#334155] dark:text-[#cbd5e1]">
-                Klik tombol Tambah Ide untuk menuliskan nama dan gagasan proyek
-                pertama Anda.
-              </p>
+              <EditableText
+                as="h2"
+                target={{
+                  kind: 'pageText',
+                  key: 'ideas.emptyTitle',
+                  label: 'Judul Saat Board Kosong',
+                  fallback: 'Papan Ide Masih Kosong',
+                }}
+                className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]"
+              />
+              <EditableText
+                as="p"
+                target={{
+                  kind: 'pageText',
+                  key: 'ideas.emptyBody',
+                  label: 'Subjudul Saat Board Kosong',
+                  multiline: true,
+                  fallback:
+                    'Klik tombol Tambah Ide untuk menuliskan nama dan gagasan proyek pertama Anda.',
+                }}
+                className="text-sm text-[#334155] dark:text-[#cbd5e1]"
+              />
             </div>
             <button
               type="button"
@@ -283,7 +343,15 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
                     {/* Recessed Skeuomorphic Approval Gauge Track (echoing reference track bar) */}
                     <div className="px-6 pb-4 space-y-1.5">
                       <div className="flex items-center justify-between text-[11px] font-bold text-[#334155] dark:text-[#cbd5e1] tabular-nums">
-                        <span>Dukungan Komunitas</span>
+                        <EditableText
+                          as="span"
+                          target={{
+                            kind: 'pageText',
+                            key: 'ideas.supportLabel',
+                            label: 'Label Dukungan Komunitas',
+                            fallback: 'Dukungan Komunitas',
+                          }}
+                        />
                         <span>{approvalPct}%</span>
                       </div>
                       <div className="h-2.5 rounded-full skeuo-well p-0.5 overflow-hidden">
@@ -368,7 +436,7 @@ export function IdeasBoardPage({ isGoogleAdmin = false }: IdeasBoardPageProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-idea-modal-title"
-          className="fixed inset-0 z-50 bg-[#070b14]/70 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#070b14]/75 flex items-center justify-center p-4"
         >
           <div className="w-full max-w-lg skeuo-card rounded-2xl overflow-hidden">
             <div className="oled-housing text-white px-6 py-4 flex items-center justify-between border-b border-white/10">

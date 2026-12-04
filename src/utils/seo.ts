@@ -2,7 +2,7 @@ import type { ProjectItem, SiteContent } from '../types.ts';
 
 export const CANONICAL_ORIGIN = 'https://vectorypvdp.vercel.app';
 export const DEFAULT_OG_IMAGE_PATH =
-  '/src/assets/images/hero_vector_robotics_workshop_1796231292950.jpg';
+  '/assets/aistudio/IMG-20261121-WA0000_3ca5ff4c.jpg';
 
 export type SeoRoute =
   | { page: 'home' }

@@ -1,3 +1,5 @@
+import { EditableText } from './EditableText.tsx';
+
 interface FooterProps {
   onNavigate: (path: string) => void;
   organizationName?: string;
@@ -21,16 +23,47 @@ export function Footer({
             <div className="md:col-span-6 space-y-3.5">
               <div className="w-14 h-1.5 rounded-full retro-stripe-bar" aria-hidden="true" />
               <div className="text-xl font-extrabold tracking-tight text-[#0b1322] dark:text-[#f8fafc]">
-                {organizationName} · SMA YPVDP
+                <EditableText
+                  target={{
+                    kind: 'about',
+                    field: 'organizationName',
+                    label: 'Nama Organisasi',
+                  }}
+                  fallback={organizationName}
+                />{' '}
+                ·{' '}
+                <EditableText
+                  target={{
+                    kind: 'pageText',
+                    key: 'home.heroSubTitle',
+                    label: 'Label Sekolah',
+                    fallback: 'SMA YPVDP',
+                  }}
+                />
               </div>
-              <p className="text-sm text-[#334155] dark:text-[#cbd5e1] max-w-md leading-relaxed">
-                {footerDescription}
-              </p>
+              <EditableText
+                as="p"
+                target={{
+                  kind: 'about',
+                  field: 'footerDescription',
+                  label: 'Deskripsi Organisasi di Footer',
+                  multiline: true,
+                }}
+                fallback={footerDescription}
+                className="text-sm text-[#334155] dark:text-[#cbd5e1] max-w-md leading-relaxed block"
+              />
             </div>
 
             <div className="md:col-span-3 space-y-3">
               <h2 className="text-xs font-extrabold tracking-wide text-[#0b1322] dark:text-[#f8fafc]">
-                Navigasi
+                <EditableText
+                  target={{
+                    kind: 'pageText',
+                    key: 'footer.navTitle',
+                    label: 'Judul Kolom Navigasi Footer',
+                    fallback: 'Navigasi',
+                  }}
+                />
               </h2>
               <ul className="space-y-2.5 text-sm font-medium text-[#334155] dark:text-[#cbd5e1]">
                 <li>
@@ -42,7 +75,15 @@ export function Footer({
                     }}
                     className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
-                    Beranda
+                    <EditableText
+                      nestedInInteractive
+                      target={{
+                        kind: 'pageText',
+                        key: 'nav.home',
+                        label: 'Tautan Beranda',
+                        fallback: 'Beranda',
+                      }}
+                    />
                   </a>
                 </li>
                 <li>
@@ -54,7 +95,15 @@ export function Footer({
                     }}
                     className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
-                    Proyek
+                    <EditableText
+                      nestedInInteractive
+                      target={{
+                        kind: 'pageText',
+                        key: 'nav.projects',
+                        label: 'Tautan Proyek',
+                        fallback: 'Proyek',
+                      }}
+                    />
                   </a>
                 </li>
                 <li>
@@ -66,7 +115,15 @@ export function Footer({
                     }}
                     className="font-bold text-[#cb3110] dark:text-[#fb923c] hover:underline"
                   >
-                    Board of Ideas
+                    <EditableText
+                      nestedInInteractive
+                      target={{
+                        kind: 'pageText',
+                        key: 'nav.ideas',
+                        label: 'Tautan Board of Ideas',
+                        fallback: 'Board of Ideas',
+                      }}
+                    />
                   </a>
                 </li>
                 <li>
@@ -78,7 +135,15 @@ export function Footer({
                     }}
                     className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
-                    Dokumentasi
+                    <EditableText
+                      nestedInInteractive
+                      target={{
+                        kind: 'pageText',
+                        key: 'nav.documentation',
+                        label: 'Tautan Dokumentasi',
+                        fallback: 'Dokumentasi',
+                      }}
+                    />
                   </a>
                 </li>
                 <li>
@@ -90,7 +155,16 @@ export function Footer({
                     }}
                     className="hover:text-[#1d4ed8] dark:hover:text-[#60a5fa] transition-colors"
                   >
-                    Tentang {organizationName}
+                    <EditableText
+                      nestedInInteractive
+                      target={{
+                        kind: 'pageText',
+                        key: 'nav.about',
+                        label: 'Tautan Tentang',
+                        fallback: 'Tentang',
+                      }}
+                    />{' '}
+                    {organizationName}
                   </a>
                 </li>
               </ul>
@@ -98,10 +172,34 @@ export function Footer({
 
             <div className="md:col-span-3 space-y-3">
               <h2 className="text-xs font-extrabold tracking-wide text-[#0b1322] dark:text-[#f8fafc]">
-                Periode 2027
+                <EditableText
+                  target={{
+                    kind: 'pageText',
+                    key: 'footer.periodTitle',
+                    label: 'Judul Kolom Periode Footer',
+                    fallback: 'Periode 2027',
+                  }}
+                />
               </h2>
               <p className="text-sm font-medium text-[#334155] dark:text-[#cbd5e1]">
-                Ketua Ekskul: <strong className="text-[#0b1322] dark:text-white">{chairpersonName}</strong>
+                <EditableText
+                  target={{
+                    kind: 'pageText',
+                    key: 'footer.chairLabel',
+                    label: 'Label Ketua Ekskul Footer',
+                    fallback: 'Ketua Ekskul:',
+                  }}
+                />{' '}
+                <EditableText
+                  as="span"
+                  target={{
+                    kind: 'about',
+                    field: 'chairpersonName',
+                    label: 'Nama Ketua Ekskul',
+                  }}
+                  fallback={chairpersonName}
+                  className="font-bold text-[#0b1322] dark:text-white"
+                />
               </p>
               {workProgramPdfUrl && (
                 <a
@@ -110,7 +208,15 @@ export function Footer({
                   rel="noopener noreferrer"
                   className="inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold text-[#1d4ed8] dark:text-[#60a5fa] skeuo-btn-key"
                 >
-                  Dokumen Program Kerja (PDF)
+                  <EditableText
+                    nestedInInteractive
+                    target={{
+                      kind: 'pageText',
+                      key: 'footer.pdfBtn',
+                      label: 'Tombol PDF Footer',
+                      fallback: 'Dokumen Program Kerja (PDF)',
+                    }}
+                  />
                 </a>
               )}
             </div>
@@ -120,7 +226,14 @@ export function Footer({
             <span className="font-serif">
               {organizationName} · Vidatra Engineering, Coding, Technology of Robotics
             </span>
-            <span>SMA YPVDP · Periode 2027</span>
+            <EditableText
+              target={{
+                kind: 'pageText',
+                key: 'footer.bottomRight',
+                label: 'Teks Bawah Kanan Footer',
+                fallback: 'SMA YPVDP · Periode 2027',
+              }}
+            />
           </div>
         </div>
       </div>
