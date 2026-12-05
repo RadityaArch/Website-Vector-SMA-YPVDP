@@ -44,6 +44,13 @@ import { PinAuthModal } from './components/PinAuthModal.tsx';
 import { EditorWorkspace, type EditorTab } from './components/EditorWorkspace.tsx';
 import { EditorDock } from './components/EditorDock.tsx';
 import { InlineEditModal } from './components/InlineEditModal.tsx';
+import { VectorLoadingScreen } from './components/VectorLoadingScreen.tsx';
+import {
+  resolveBootStatusLabel,
+  shouldPreferApiFallbackOnUnseededFirestore,
+  shouldRenderSiteContent,
+  shouldShowBootLoader,
+} from './utils/bootSync.ts';
 import {
   resolveInitialTheme,
   THEME_STORAGE_KEY,
@@ -81,6 +88,7 @@ export default function App() {
   const [initialContentSynced, setInitialContentSynced] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
+  const [bootOverlayVisible, setBootOverlayVisible] = useState(true);
 
   const [isEditor, setIsEditor] = useState(false);
   const [pinModalOpen, setPinModalOpen] = useState(false);
@@ -152,9 +160,6 @@ export default function App() {
     fetchAuthSession()
       .then((sessionData) => setIsEditor(sessionData.authenticated))
       .catch(() => setIsEditor(false));
-    fetchServerHealth()
-      .then((health) => setReadOnlyStorage(Boolean(health.readOnlyStorage)))
-      .catch(() => undefined);
     return () => unsubAuth();
   }, []);
 
@@ -165,6 +170,7 @@ export default function App() {
       const siteData = await fetchSiteContent();
       syncCachedSiteContent(siteData);
       setContent(siteData);
+      setInitialContentSynced(true);
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : 'Gagal memuat konten situs web.'
@@ -182,7 +188,7 @@ export default function App() {
       if (!cancelled) {
         setInitialContentSynced(true);
       }
-    }, 4500);
+    }, 10000);
 
     const initContentSync = async () => {
       let isLocalWritable = false;
@@ -215,8 +221,28 @@ export default function App() {
       }
 
       unsubFirestore = subscribeSiteContent(
-        (nextContent) => {
+        (nextContent, isSeeded) => {
           if (cancelled) return;
+          if (shouldPreferApiFallbackOnUnseededFirestore(isSeeded)) {
+            void fetchSiteContentFromApi()
+              .then((fallbackContent) => {
+                if (cancelled) return;
+                syncCachedSiteContent(fallbackContent);
+                setContent(fallbackContent);
+                setLoadError('');
+                setLoading(false);
+                setInitialContentSynced(true);
+              })
+              .catch(() => {
+                if (cancelled) return;
+                syncCachedSiteContent(nextContent);
+                setContent(nextContent);
+                setLoadError('');
+                setLoading(false);
+                setInitialContentSynced(true);
+              });
+            return;
+          }
           syncCachedSiteContent(nextContent);
           setContent(nextContent);
           setLoadError('');
@@ -639,28 +665,113 @@ export default function App() {
     jsonLdEl.textContent = JSON.stringify(seo.structuredData);
   }, [route, content, activeProject]);
 
+  const showBootLoader = shouldShowBootLoader({
+    initialContentSynced,
+    loading,
+    loadError,
+  });
+
+  const canRenderSiteContent = shouldRenderSiteContent({
+    initialContentSynced,
+    loading,
+    loadError,
+    hasContent: Boolean(content),
+  });
+
+  useEffect(() => {
+    if (showBootLoader) {
+      setBootOverlayVisible(true);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setBootOverlayVisible(false);
+    }, 280);
+    return () => window.clearTimeout(timer);
+  }, [showBootLoader]);
+
+  const bootStatusLabel = resolveBootStatusLabel({ loading });
+
   return (
     <EditContext.Provider value={editContextValue}>
       <div className="min-h-screen flex flex-col bg-[#e5ebf3] dark:bg-[#111724] text-[#0b1322] dark:text-[#f8fafc] transition-colors duration-200">
-        <Navbar
-          currentPage={route.page}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onNavigate={navigate}
-        />
+        {bootOverlayVisible && (
+          <VectorLoadingScreen
+            exiting={!showBootLoader}
+            label={bootStatusLabel}
+          />
+        )}
 
-        <main className={`flex-1 ${route.page === 'home' ? '' : 'pt-22 sm:pt-24'}`}>
-          {loading && (
-            <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-28 text-center space-y-3">
-              <div className="w-9 h-9 mx-auto rounded-full border-3 border-[#2563eb] border-t-transparent animate-spin" />
-              <p className="text-sm font-semibold text-[#334155] dark:text-[#cbd5e1]">
-                Memuat pusat digital VECTOR...
-              </p>
-            </div>
-          )}
+        {canRenderSiteContent && (
+          <>
+            <Navbar
+              currentPage={route.page}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onNavigate={navigate}
+            />
 
-          {!loading && loadError && (
-            <div className="max-w-lg mx-auto px-4 py-20">
+            <main className={`flex-1 ${route.page === 'home' ? '' : 'pt-22 sm:pt-24'}`}>
+              {route.page === 'home' && (
+                <HomePage
+                  content={content}
+                  isEditor={isEditor}
+                  isHeroSyncing={false}
+                  onNavigate={navigate}
+                  onOpenEditor={handleOpenEditorTab}
+                />
+              )}
+              {route.page === 'projects' && (
+                <ProjectsPage
+                  projects={content.projects}
+                  isEditor={isEditor}
+                  onNavigate={navigate}
+                  onOpenEditor={handleOpenEditorTab}
+                />
+              )}
+              {route.page === 'project-detail' && (
+                <ProjectDetailPage
+                  project={activeProject}
+                  isEditor={isEditor}
+                  onNavigate={navigate}
+                  onOpenEditor={handleOpenEditorTab}
+                />
+              )}
+              {route.page === 'ideas' && (
+                <IdeasBoardPage isGoogleAdmin={isGoogleAdmin} />
+              )}
+              {route.page === 'documentation' && (
+                <DocumentationPage
+                  documentation={content.documentation}
+                  isEditor={isEditor}
+                  onOpenEditor={handleOpenEditorTab}
+                />
+              )}
+              {route.page === 'about' && (
+                <AboutPage
+                  about={content.about}
+                  isEditor={isEditor}
+                  onNavigate={navigate}
+                  onOpenEditor={handleOpenEditorTab}
+                />
+              )}
+            </main>
+
+            <Footer
+              onNavigate={navigate}
+              organizationName={content?.about.organizationName}
+              chairpersonName={content?.about.chairpersonName}
+              footerDescription={content?.about.footerDescription}
+              workProgramPdfUrl={content?.about.workProgramPdfUrl}
+            />
+
+            <EditorDock />
+            <InlineEditModal />
+          </>
+        )}
+
+        {!showBootLoader && loadError && (
+          <main className="flex-1 flex items-center justify-center px-4 py-20">
+            <div className="max-w-lg w-full">
               <div className="skeuo-card rounded-2xl p-8 text-center space-y-4">
                 <h1 className="text-xl font-extrabold text-[#0b1322] dark:text-[#f8fafc]">
                   Gagal Memuat Konten
@@ -677,107 +788,47 @@ export default function App() {
                 </button>
               </div>
             </div>
-          )}
-
-        {!loading && !loadError && content && (
-          <>
-            {route.page === 'home' && (
-              <HomePage
-                content={content}
-                isEditor={isEditor}
-                isHeroSyncing={!initialContentSynced}
-                onNavigate={navigate}
-                onOpenEditor={handleOpenEditorTab}
-              />
-            )}
-            {route.page === 'projects' && (
-              <ProjectsPage
-                projects={content.projects}
-                isEditor={isEditor}
-                onNavigate={navigate}
-                onOpenEditor={handleOpenEditorTab}
-              />
-            )}
-            {route.page === 'project-detail' && (
-              <ProjectDetailPage
-                project={activeProject}
-                isEditor={isEditor}
-                onNavigate={navigate}
-                onOpenEditor={handleOpenEditorTab}
-              />
-            )}
-            {route.page === 'ideas' && (
-              <IdeasBoardPage isGoogleAdmin={isGoogleAdmin} />
-            )}
-            {route.page === 'documentation' && (
-              <DocumentationPage
-                documentation={content.documentation}
-                isEditor={isEditor}
-                onOpenEditor={handleOpenEditorTab}
-              />
-            )}
-            {route.page === 'about' && (
-              <AboutPage
-                about={content.about}
-                isEditor={isEditor}
-                onNavigate={navigate}
-                onOpenEditor={handleOpenEditorTab}
-              />
-            )}
-          </>
+          </main>
         )}
-      </main>
 
-      <Footer
-        onNavigate={navigate}
-        organizationName={content?.about.organizationName}
-        chairpersonName={content?.about.chairpersonName}
-        footerDescription={content?.about.footerDescription}
-        workProgramPdfUrl={content?.about.workProgramPdfUrl}
-      />
-
-      {/* Dock editor mengambang & dialog edit teks langsung */}
-      <EditorDock />
-      <InlineEditModal />
-
-      <PinAuthModal
-        open={pinModalOpen}
-        onClose={() => setPinModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
-      />
-
-      {editorOpen && isEditor && content && (
-        <EditorWorkspace
-          open={editorOpen}
-          initialTab={editorTab}
-          activeRoutePage={activePage}
-          content={content}
-          firebaseUser={firebaseUser}
-          isGoogleAdmin={isGoogleAdmin}
-          onConnectGoogleAdmin={handleConnectGoogleAdmin}
-          onDisconnectGoogleAdmin={handleDisconnectGoogleAdmin}
-          onClose={() => setEditorOpen(false)}
-          onContentUpdated={(next) => {
-            syncCachedSiteContent(next);
-            setContent(next);
-          }}
-          onLogout={handleLogout}
-          onEnableInlineEdit={() => {
-            setEditorOpen(false);
-            setCanvasEditPage(null);
-            setInlineEditMode(true);
-          }}
-          onOpenInteractiveCanvas={(targetPage) => {
-            setEditorOpen(false);
-            setInlineEditMode(false);
-            const targetPath = targetPage === 'home' ? '/' : `/${targetPage}`;
-            if (activePage !== targetPage) {
-              navigate(targetPath);
-            }
-            setCanvasEditPage(targetPage);
-          }}
+        <PinAuthModal
+          open={pinModalOpen}
+          onClose={() => setPinModalOpen(false)}
+          onAuthenticated={handleAuthenticated}
         />
-      )}
+
+        {canRenderSiteContent && editorOpen && isEditor && content && (
+          <EditorWorkspace
+            open={editorOpen}
+            initialTab={editorTab}
+            activeRoutePage={activePage}
+            content={content}
+            firebaseUser={firebaseUser}
+            isGoogleAdmin={isGoogleAdmin}
+            onConnectGoogleAdmin={handleConnectGoogleAdmin}
+            onDisconnectGoogleAdmin={handleDisconnectGoogleAdmin}
+            onClose={() => setEditorOpen(false)}
+            onContentUpdated={(next) => {
+              syncCachedSiteContent(next);
+              setContent(next);
+            }}
+            onLogout={handleLogout}
+            onEnableInlineEdit={() => {
+              setEditorOpen(false);
+              setCanvasEditPage(null);
+              setInlineEditMode(true);
+            }}
+            onOpenInteractiveCanvas={(targetPage) => {
+              setEditorOpen(false);
+              setInlineEditMode(false);
+              const targetPath = targetPage === 'home' ? '/' : `/${targetPage}`;
+              if (activePage !== targetPage) {
+                navigate(targetPath);
+              }
+              setCanvasEditPage(targetPage);
+            }}
+          />
+        )}
       </div>
     </EditContext.Provider>
   );

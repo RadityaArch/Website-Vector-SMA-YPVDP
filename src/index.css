@@ -386,3 +386,78 @@
     0 2px 0 rgba(255, 255, 255, 0.25),
     0 12px 32px rgba(4, 8, 18, 0.78);
 }
+
+/* VECTOR Hardware Boot Loader Animations (Compositor & SVG Dashoffset) */
+@keyframes vectorTraceFlow {
+  0% {
+    stroke-dashoffset: 64;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vectorTraceFlowReverse {
+  0% {
+    stroke-dashoffset: -64;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes vectorOledScan {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+@keyframes vectorSignalBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes vectorBarSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(220%, 0, 0);
+  }
+}
+
+.vector-trace-flow {
+  stroke-dasharray: 10 22;
+  animation: vectorTraceFlow 1.6s linear infinite;
+}
+
+.vector-trace-flow-reverse {
+  stroke-dasharray: 10 22;
+  animation: vectorTraceFlowReverse 1.6s linear infinite;
+}
+
+.vector-oled-scan {
+  animation: vectorOledScan 1.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+.vector-signal-bar {
+  transform-origin: center bottom;
+  animation: vectorSignalBar 1.15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.vector-bar-sweep {
+  animation: vectorBarSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
